@@ -57,7 +57,10 @@ offers **Add Cursors to Line Starts**, **Add Cursors to Line Ends**, and
 | Toggle a line comment | Cmd-/ on macOS; Ctrl-/ on Linux and Windows |
 | Indent / outdent | Commands `edit.indent` / `edit.outdent` |
 
-Automatic brackets and quotes use the configured `auto_pairs`. See
+Automatic brackets and quotes use the configured `auto_pairs`. Typing a closing
+character in front of the same character moves past it, and Backspace between an
+empty pair removes both sides. A pair is not added before a word, and a quote is
+not doubled after one, so `don't` types normally. See
 [Snippets](snippets.md) for placeholder-based insertions and [Vim mode](vim.md)
 for modal editing.
 

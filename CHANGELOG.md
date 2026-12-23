@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add Find Next and Find Previous (F3 and Shift-F3, or Cmd-G and Cmd-Shift-G on macOS) and Go to Line (Ctrl-G).
+- Type over automatic closing brackets and quotes, delete an empty pair with one Backspace, and stop adding a closer before a word or doubling an apostrophe inside one.
 - Open files under 1 MiB, type with many cursors, and undo bulk edits several times faster by mapping offsets with binary search and sharing column data between plain ASCII lines.
 - Restore a session or a crash-recovery snapshot when a file it mentions has shrunk, changed, or can no longer be opened; previously any such file discarded every tab and unsaved draft.
 - Create new files with the permissions set by the umask instead of `0600`.

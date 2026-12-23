@@ -65,7 +65,16 @@ module Canopus
 
     def insert_text(text, auto_indent: true, pair: true)
       raise ArgumentError, "text must be UTF-8" unless text.is_a?(String) && text.valid_encoding?
-      closer = @closing_pairs[text] if pair && @auto_pairs
+      if pair && @auto_pairs && (@closing_pairs.key?(text) || @closing_pairs.value?(text))
+        contexts = cursor_contexts
+        if contexts && @closing_pairs.value?(text) && contexts.all? { |_, after| after.start_with?(text) }
+          return move(:right) # Type over a closer instead of doubling it.
+        end
+        closer = @closing_pairs[text]
+        closer = nil if contexts&.any? do |before, after|
+          after.match?(/\A[[:word:]]/) || (closer == text && before.match?(/[[:word:]]\z/))
+        end
+      end
       texts = merged_selections(@selections, touching: false).map do |selection|
         if text == "\n" && auto_indent
           indent = language_document.indent_for(selection.start, tab_size: @tab_size, use_tabs: @use_tabs)
@@ -110,10 +119,11 @@ module Canopus
       set_selections(after, merge: false)
     end
 
-    def delete_backward
+    def delete_backward(pair: true)
       before = @selections
+      closer = empty_pair_closer if pair && @auto_pairs
       set_selections(@selections.map do |s|
-        s.empty? ? Selection.new(s.id, horizontal(s.head, -1), s.head, nil) : s
+        s.empty? ? Selection.new(s.id, horizontal(s.head, -1), s.head + closer.to_s.bytesize, nil) : s
       end)
       replace_selections("", kind: :backspace, group: true, before_selections: before)
       reveal_cursor
@@ -477,6 +487,23 @@ module Canopus
     end
 
     private
+    # Line text on both sides of every cursor; nil while text is selected.
+    def cursor_contexts
+      return if @buffer.read_only || !@selections.all?(&:empty?)
+      @selections.map do |selection|
+        row = @buffer.rope.point_at(selection.head).row
+        line, local = @buffer.line(row), selection.head - @buffer.rope.line_start(row)
+        [line.byteslice(0, local), line.byteslice(local..)]
+      end
+    end
+
+    def empty_pair_closer
+      contexts = cursor_contexts
+      contexts && @closing_pairs.find do |opener, closer|
+        contexts.all? { |before, after| before.end_with?(opener) && after.start_with?(closer) }
+      end&.last
+    end
+
     def notify_selection
       @selection_listeners&.dup&.each do |listener|
         listener.call(@selections)

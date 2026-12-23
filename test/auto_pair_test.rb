@@ -34,6 +34,25 @@ class AutoPairTest < Minitest::Test
     editor&.dispose
   end
 
+  def test_closers_are_typed_over_and_empty_pairs_deleted_together
+    type = lambda do |text, keys, at: text.bytesize|
+      editor = Canopus::Editor.new(Canopus::Buffer.new(text))
+      Array(at).each_with_index { |offset, index| editor.select(offset, add: index.positive?) }
+      keys.each { |key| key == :backspace ? editor.delete_backward : editor.insert_text(key) }
+      [editor.buffer.text, editor.selections.map(&:head)]
+    ensure
+      editor&.dispose
+    end
+    assert_equal ["f(\"日\")", [8]], type.call("f", ["(", '"', "日", '"', ")"])
+    assert_equal ["f()\ng()", [3, 7]], type.call("f\ng", ["(", ")"], at: [1, 3])
+    assert_equal ["(])", [2]], type.call("()", ["]"], at: 1)
+    assert_equal ["don't", [5]], type.call("don", ["'", "t"])
+    assert_equal ["(word", [1]], type.call("word", ["("], at: 0)
+    assert_equal ["a\nb", [1, 3]], type.call("a[]\nb[]", [:backspace], at: [2, 6])
+    assert_equal ["a(", [2]], type.call("a()", [:backspace], at: 3)
+    assert_equal ["(", [0, 1]], type.call("x()", [:backspace], at: [1, 3])
+  end
+
   def test_settings_validate_snapshot_and_replace_pairs_per_language
     opener = +"「"
     pairs = [[opener, "」"], ["👨‍👩‍👧‍👦", "🌟"]]

@@ -217,7 +217,7 @@ module Canopus
     def set_selections: (Array[Selection] selections, ?merge: bool) -> Array[Selection]
     def insert_text: (String text, ?auto_indent: bool, ?pair: bool) -> untyped
     def edit: (Array[[Range[Integer], String]] changes, ?kind: Symbol) -> Array[Selection]?
-    def delete_backward: () -> untyped
+    def delete_backward: (?pair: bool) -> untyped
     def delete_forward: () -> untyped
     def undo: () -> bool
     def redo: () -> bool

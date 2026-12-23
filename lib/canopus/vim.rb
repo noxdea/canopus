@@ -205,7 +205,7 @@ module Canopus
           @editor.replace_selections(original, kind: :vim_insert)
           @editor.select(first)
         else
-          @editor.delete_backward
+          @editor.delete_backward(pair: false)
         end
       when "delete" then @editor.delete_forward
       when "left", "right", "up", "down" then @editor.move(key.to_sym)
