@@ -7,7 +7,7 @@ class PanelViewTest < Minitest::Test
   def test_tree_panels_draw_their_rows_in_place_accept_clicks_and_settle
     Dir.mktmpdir do |root|
       path = File.join(root, "app.rb")
-      File.write(path, "one\ntwo\n")
+      File.binwrite(path, "one\ntwo\n")
       workspace = Canopus::Workspace.new(root: root)
       window = Zaniah::Platform.open_window(width: 900, height: 900)
       window.text_system = Zaniah::TextSystem::Renderer.new
