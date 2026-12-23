@@ -242,6 +242,27 @@ class WorkspaceTest < Minitest::Test
     assert_equal "externally modified\n", File.read(path)
   end
 
+  def test_session_survives_files_that_changed_or_became_unreadable
+    paths = %w[short.txt binary.txt found.txt].to_h { |name| [name, File.join(@directory, name)] }
+    paths.each_value { |path| File.binwrite(path, "needle one\nneedle two\n") }
+    @workspace.search_project("needle", async: false)
+    paths.each_value { |path| @workspace.open(path).select(18) }
+    draft = @workspace.new_buffer
+    draft.insert_text("unsaved work")
+    session = File.join(@directory, "session.json")
+    @workspace.save_session(session)
+    File.binwrite(paths["short.txt"], "日")
+    File.binwrite(paths["binary.txt"], "\0\1\2\3".b * 64)
+    @workspace.restore_session(session)
+    editors = @workspace.active_pane.editors.to_h { |current| [current.buffer.path && File.basename(current.buffer.path), current] }
+    assert_equal 3, editors.fetch("short.txt").primary.head
+    assert_equal 18, editors.fetch("found.txt").primary.head
+    assert_equal "unsaved work", editors.fetch(nil).buffer.text
+    refute editors.key?("binary.txt")
+    refute @workspace.active_pane.editors.any? { |current| current.buffer.is_a?(Canopus::MultiBuffer) }
+    assert_equal "Session restored without binary.txt, search results", @workspace.message
+  end
+
   def test_invalid_session_does_not_destroy_current_workspace
     type("keep this draft")
     original = @workspace.editor

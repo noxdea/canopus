@@ -62,7 +62,7 @@ module Canopus
       raise Error, "unsupported session" unless [1, 2].include?(data["version"]) && data["panes"].is_a?(Array) && data["panes"].length.between?(1, 100)
       records = data.fetch("buffers", {})
       raise Error, "invalid session buffers" unless records.is_a?(Hash) && records.length <= 10_000
-      loaded, restored_buffers, restored_panes = {}, {}, []
+      loaded, restored_buffers, restored_panes, changed, skipped = {}, {}, [], {}, []
       load_buffer = lambda do |id|
         return loaded[id] if loaded.key?(id)
         entry = records.fetch(id)
@@ -74,17 +74,25 @@ module Canopus
             source_id = excerpt.fetch("buffer")
             raise Error, "nested or cyclic excerpt source" if records.fetch(source_id).key?("excerpts")
             source = load_buffer.call(source_id)
-            raise Error, "excerpt source no longer exists" unless source
             first, last = excerpt.values_at("first", "last")
             raise Error, "invalid excerpt range" unless first.is_a?(Integer) && last.is_a?(Integer) && first <= last
+            changed[id] = true if !source || changed.key?(source_id)
             [source, first...last, excerpt["title"]]
           end
-          buffer = MultiBuffer.new(excerpts: sources)
+          # Clean excerpts only mirror files, and their offsets are meaningless
+          # once a file differs. Edited sources are stored as drafts instead.
+          skipped << "search results" if changed.key?(id)
+          buffer = MultiBuffer.new(excerpts: sources) unless changed.key?(id)
         elsif entry["draft"]
           buffer = Buffer.new(entry["draft"], path: entry["path"], draft: true, disk_digest: entry["digest"],
             encoding: Encoding.find(entry.fetch("encoding", "UTF-8")), bom: [entry.fetch("bom", "")].pack("H*"), read_only: entry.fetch("read_only", false))
         elsif entry["path"] && File.file?(entry["path"])
-          buffer = Buffer.open(entry["path"])
+          begin
+            buffer = Buffer.open(entry["path"])
+            changed[id] = true if entry["digest"] && buffer.disk_digest != entry["digest"]
+          rescue Error, SystemCallError
+            skipped << File.basename(entry["path"])
+          end
         end
         load_persistent_undo(buffer) if buffer && buffer.path && !buffer.dirty?
         loaded[id] = buffer
@@ -113,20 +121,17 @@ module Canopus
           current = pane.open(buffer)
           current.language = definition_for(buffer.path)
           apply_editor_settings(current)
+          position = Patch::Reload.new(nil, buffer.rope)
           if tab["selections"]
             selections = tab["selections"]
             raise Error, "invalid session selections" unless selections.is_a?(Array) && selections.length.between?(1, 10_000)
             selections.each_with_index do |selection, index|
               anchor, head = selection.values_at("anchor", "head")
               raise Error, "invalid session cursor" unless anchor.is_a?(Integer) && head.is_a?(Integer)
-              current.select(anchor, head, add: index.positive?)
+              current.select(position.map_offset(anchor), position.map_offset(head), add: index.positive?)
             end
           else
-            begin
-              current.select(tab.fetch("cursor", 0).clamp(0, buffer.rope.bytesize))
-            rescue RangeError
-              current.select(0)
-            end
+            current.select(position.map_offset(tab.fetch("cursor", 0)))
           end
           coordinates = [tab.fetch("scroll_x", 0), tab.fetch("scroll_y", 0)]
           raise Error, "invalid session scroll position" unless coordinates.all? { |value| value.is_a?(Numeric) && value.finite? && value >= 0 }
@@ -174,6 +179,7 @@ module Canopus
       @active_pane = @panes[active]
       @recent_files = Array(data["recent_files"]).select { |item| item.is_a?(String) && File.file?(item) }.first(100)
       restore_terminals(data, terminal_records) if terminal_records
+      self.message = "Session restored without #{skipped.uniq.join(', ')}" unless skipped.empty?
       self
     rescue StandardError
       unless @panes.equal?(restored_panes)
