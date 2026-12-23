@@ -460,8 +460,9 @@ module Canopus
         pane.editors.delete(current)
         pane.editors.insert(closed.index.clamp(0, pane.editors.length), current)
         pane.active_index = pane.editors.index(current)
+        position = Patch::Reload.new(nil, current.buffer.rope)
         closed.selections.each_with_index do |(anchor, head), index|
-          current.select(anchor.clamp(0, current.buffer.rope.bytesize), head.clamp(0, current.buffer.rope.bytesize), add: index.positive?)
+          current.select(position.map_offset(anchor), position.map_offset(head), add: index.positive?)
         end
         current.scroll(dx: closed.scroll_x, dy: closed.scroll_y)
         return current

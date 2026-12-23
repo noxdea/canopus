@@ -9,6 +9,7 @@
 - Keep Vim commands fast in large files by splitting only the lines a command touches instead of the whole document after every edit.
 - Edit and replace inside project-search results without rebuilding the text of every excerpt.
 - Restore a session or a crash-recovery snapshot when a file it mentions has shrunk, changed, or can no longer be opened; previously any such file discarded every tab and unsaved draft.
+- Reopen a closed tab whose file now has a multi-byte character at the old cursor position instead of failing.
 - Create new files with the permissions set by the umask instead of `0600`.
 - Report an error when asked to open a directory instead of showing an empty buffer.
 - Select exactly the word under the cursor when adding its next occurrence or double-clicking, select the last line on triple-click, keep adjacent occurrences as separate selections, and scroll to a newly added occurrence.

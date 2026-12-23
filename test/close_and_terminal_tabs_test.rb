@@ -64,6 +64,17 @@ class CloseAndTerminalTabsTest < Minitest::Test
     assert_equal [4, 7], [reopened.primary.anchor, reopened.primary.head]
   end
 
+  def test_reopening_a_file_that_changed_keeps_the_cursor_between_characters
+    path = File.join(@root, "a.rb")
+    File.binwrite(path, "one\ntwo\n")
+    current = @workspace.open(path)
+    current.select(1, 7)
+    @workspace.close_editor(current)
+    File.write(path, "日本")
+    reopened = @workspace.reopen_closed
+    assert_equal [0, 6], [reopened.primary.anchor, reopened.primary.head]
+  end
+
   def test_dirty_close_is_non_blocking_and_cancel_or_discard_is_explicit
     current = @workspace.editor
     current.insert_text("unsaved")
