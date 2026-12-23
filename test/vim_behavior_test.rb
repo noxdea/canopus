@@ -15,6 +15,27 @@ class VimBehaviorTest < Minitest::Test
     @editor&.dispose
   end
 
+  def test_motions_cross_lines_and_skip_brackets_joined_to_marks
+    text = "f(a(\u0301, (b))\r\n\r\n\tthree. four\r\n"
+    {"w w w %" => 10, "w w w w % %" => 8, "3 w" => 3, "G b b" => 10, "G g e" => 11, "G 2 g E" => 6}.each do |keys, offset|
+      state(text)
+      feed(keys.split)
+      assert_equal offset, @vim.cursor_position, keys
+      teardown
+    end
+    state(text)
+    feed(%w[% d i (])
+    assert_equal "f()\r\n\r\n\tthree. four\r\n", @editor.buffer.text
+  end
+
+  def test_an_edit_does_not_resplit_the_whole_document
+    state("some words here\n" * 5_000)
+    feed("x")
+    before = GC.stat(:total_allocated_objects)
+    feed(%w[d w])
+    assert_operator GC.stat(:total_allocated_objects) - before, :<, 10_000
+  end
+
   def test_reindent_uses_ruby_block_rules_and_is_one_undo_step
     original = "def hi\nputs :one\nif ok\nputs :two\nelse\nputs :three\nend\nend\n"
     state(original, path: "example.rb")

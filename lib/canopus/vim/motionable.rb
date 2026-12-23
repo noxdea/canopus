@@ -7,20 +7,36 @@ module Canopus
       if @source_version != @editor.buffer.version
         @source_version = @editor.buffer.version
         @source = @editor.buffer.text
-        @characters = @source.grapheme_clusters
-        total = 0
-        @offsets = [0] + @characters.map { |character| total += character.bytesize }
       end
       @source
     end
 
-    def character_index(offset)
-      source
-      @offsets.bsearch_index { |value| value >= offset } || @characters.length
+    # Characters are addressed by byte offset and split one line at a time, since
+    # a grapheme never crosses a line break. Splitting the whole document after
+    # every edit made each command cost as much as reading the file again.
+    def character_line(offset)
+      rope = @editor.buffer.rope
+      return @character_line if @character_line && @character_rope.equal?(rope) && offset >= @character_line[0] && offset < @character_line[1]
+      row = row_at(offset)
+      row -= 1 if rope.line_start(row) > offset # Between CR and LF.
+      first = rope.line_start(row)
+      ending = row + 1 < rope.line_count ? rope.line_start(row + 1) : rope.bytesize + 1
+      total = 0
+      characters = rope.byteslice(first...[ending, rope.bytesize].min).to_s.grapheme_clusters
+      offsets = [0] + characters.map { |character| total += character.bytesize }
+      @character_rope = rope
+      @character_line = [first, ending, characters, offsets].freeze
     end
-    def character_at(offset)
-      index = character_index(offset)
-      @characters[index] || ""
+    def character(offset)
+      first, _ending, characters, offsets = character_line(offset)
+      index = offsets.bsearch_index { |value| value >= offset - first }
+      characters[index] || (character(first + offsets.last) if offset < first + offsets.last)
+    end
+    def character_at(offset) = character(offset) || ""
+    # Round up to the start of a character.
+    def character_offset(offset)
+      first, _ending, _characters, offsets = character_line(offset)
+      first + (offsets.bsearch { |value| value >= offset - first } || offsets.last)
     end
     def row_at(offset) = @editor.buffer.rope.point_at(offset.clamp(0, @editor.buffer.rope.bytesize)).row
     def line_start(row) = @editor.buffer.rope.line_start(row.clamp(0, @editor.buffer.line_count - 1))
@@ -30,12 +46,16 @@ module Canopus
       count > 1 && @editor.buffer.line(count - 1).empty? ? count - 2 : count - 1
     end
     def next_offset(offset)
-      index = character_index(offset)
-      @offsets[[index + 1, @characters.length].min]
+      offset = character_offset(offset)
+      first, _ending, _characters, offsets = character_line(offset)
+      following = offsets.bsearch { |value| value > offset - first }
+      following ? first + following : offset
     end
     def previous_offset(offset)
-      index = character_index(offset)
-      @offsets[[index - 1, 0].max]
+      offset = character_offset(offset)
+      return 0 unless offset.positive?
+      first, _ending, _characters, offsets = character_line(offset - 1)
+      first + offsets[offsets.bsearch_index { |value| value >= offset - first } - 1]
     end
     def normal_offset(offset)
       row = [row_at(offset), last_row].min
@@ -47,10 +67,11 @@ module Canopus
       line_start(row) + @editor.buffer.line(row)[/\A[ \t]*/].bytesize
     end
     def horizontal(offset, amount, insertion: false)
-      index = character_index(offset)
       row = row_at(offset)
-      target = @offsets[(index + amount).clamp(0, @characters.length)]
       first, ending = line_start(row), line_end(row)
+      offsets = character_line(offset)[3]
+      index = offsets.bsearch_index { |value| value >= offset - first }
+      target = first + offsets[(index + amount).clamp(0, offsets.length - 1)]
       ending = previous_offset(ending) if !insertion && ending > first
       target.clamp(first, ending)
     end
@@ -158,39 +179,42 @@ module Canopus
       big || character.match?(/[\p{Alnum}_]/) ? :word : :punctuation
     end
     def word_target(offset, kind, count)
-      index = character_index(offset)
+      offset, ending = character_offset(offset), @editor.buffer.rope.bytesize
+      last = previous_offset(ending)
       big = kind.include?("W") || kind.include?("B") || kind.include?("E")
+      class_at = ->(position) { word_class(character(position), big) }
+      line_break = ->(position) { character(position).include?("\n") }
       count.times do |iteration|
         case kind.downcase.delete_prefix("c")
         when "w"
-          origin = index
-          initial = word_class(@characters[index], big)
-          index += 1 while index < @characters.length && word_class(@characters[index], big) == initial && !@characters[index].include?("\n")
-          while index < @characters.length && word_class(@characters[index], big) == :space
-            break if index > origin && @characters[index].include?("\n") && @characters[index - 1].include?("\n")
-            index += 1
+          origin = offset
+          initial = class_at.(offset)
+          offset = next_offset(offset) while offset < ending && class_at.(offset) == initial && !line_break.(offset)
+          while offset < ending && class_at.(offset) == :space
+            break if offset > origin && line_break.(offset) && line_break.(previous_offset(offset))
+            offset = next_offset(offset)
           end
         when "b"
-          index = [index - 1, 0].max
-          while index.positive? && word_class(@characters[index], big) == :space
-            break if @characters[index].include?("\n") && @characters[index - 1].include?("\n")
-            index -= 1
+          offset = previous_offset(offset)
+          while offset.positive? && class_at.(offset) == :space
+            break if line_break.(offset) && line_break.(previous_offset(offset))
+            offset = previous_offset(offset)
           end
-          initial = word_class(@characters[index], big)
-          index -= 1 while initial != :space && index.positive? && word_class(@characters[index - 1], big) == initial
+          initial = class_at.(offset)
+          offset = previous_offset(offset) while initial != :space && offset.positive? && class_at.(previous_offset(offset)) == initial
         when "e"
-          index += 1 if index < @characters.length - 1 && !(kind.start_with?("c") && iteration.zero?)
-          index += 1 while index < @characters.length - 1 && word_class(@characters[index], big) == :space
-          initial = word_class(@characters[index], big)
-          index += 1 while index < @characters.length - 1 && word_class(@characters[index + 1], big) == initial
+          offset = next_offset(offset) if offset < last && !(kind.start_with?("c") && iteration.zero?)
+          offset = next_offset(offset) while offset < last && class_at.(offset) == :space
+          initial = class_at.(offset)
+          offset = next_offset(offset) while offset < last && class_at.(next_offset(offset)) == initial
         when "ge"
-          initial = word_class(@characters[index], big)
-          index -= 1 while index.positive? && word_class(@characters[index - 1], big) == initial
-          index = [index - 1, 0].max
-          index -= 1 while index.positive? && word_class(@characters[index], big) == :space
+          initial = class_at.(offset)
+          offset = previous_offset(offset) while offset.positive? && class_at.(previous_offset(offset)) == initial
+          offset = previous_offset(offset)
+          offset = previous_offset(offset) while offset.positive? && class_at.(offset) == :space
         end
       end
-      @offsets[[index, @characters.length].min]
+      offset
     end
 
     def find_character(char, kind, count, repeated: false)
@@ -211,21 +235,36 @@ module Canopus
     end
 
     def bracket_target(offset)
-      source
-      index = character_index(offset)
       pairs = {"(" => ")", "[" => "]", "{" => "}"}
-      index += 1 while index < @characters.length && !@characters[index].include?("\n") && !"()[]{}".include?(@characters[index])
-      return if index >= @characters.length || @characters[index].include?("\n")
-      character = @characters[index]
-      direction = pairs.key?(character) ? 1 : -1
-      partner = direction == 1 ? pairs[character] : pairs.key(character)
-      depth = 1
-      while (index += direction).between?(0, @characters.length - 1)
-        depth += 1 if @characters[index] == character
-        depth -= 1 if @characters[index] == partner
-        return @offsets[index] if depth.zero?
+      first, _ending, characters, offsets = character_line(offset)
+      index = offsets.bsearch_index { |value| value >= offset - first }
+      index += 1 while index < characters.length && !"()[]{}\r\n".include?(characters[index])
+      character = characters[index]
+      return unless pairs.key?(character) || pairs.value?(character)
+      offset = first + offsets[index]
+      forward = pairs.key?(character)
+      partner = forward ? pairs[character] : pairs.key(character)
+      pattern, depth = Regexp.union(character, partner), 1
+      loop do
+        return if !forward && offset.zero?
+        offset = forward ? source.byteindex(pattern, offset + 1) : source.byterindex(pattern, previous_boundary(offset))
+        return unless offset
+        next unless whole_character?(offset)
+        depth += source.getbyte(offset) == character.ord ? 1 : -1
+        return offset if depth.zero?
       end
-      nil
+    end
+
+    def previous_boundary(offset)
+      offset -= 1
+      offset -= 1 while source.getbyte(offset) & 0xc0 == 0x80
+      offset
+    end
+
+    # Whether an ASCII character stands alone, without a mark joined to it.
+    def whole_character?(offset)
+      return true if (source.getbyte(offset + 1) || 0) < 128 && (offset.zero? || source.getbyte(offset - 1) < 128)
+      character_offset(offset) == offset && character(offset).bytesize == 1
     end
 
     def line_range(count)

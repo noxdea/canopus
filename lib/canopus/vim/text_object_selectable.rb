@@ -5,39 +5,40 @@ module Canopus
     private
 
     def text_object(key, inner:, count: 1)
-      source
-      position = character_index(cursor_position)
+      position, ending = character_offset(cursor_position), @editor.buffer.rope.bytesize
       case key
       when "w", "W"
-        return if @characters.empty?
+        return if ending.zero?
         big = key == "W"
-        first = last = [position, @characters.length - 1].min
-        initial = word_class(@characters[first], big)
-        first -= 1 while first.positive? && word_class(@characters[first - 1], big) == initial && !@characters[first - 1].include?("\n")
-        last += 1 while last < @characters.length && word_class(@characters[last], big) == initial && !@characters[last].include?("\n")
+        class_at = ->(offset) { word_class(character(offset), big) }
+        first = last = [position, previous_offset(ending)].min
+        initial = class_at.(first)
+        first = previous_offset(first) while first.positive? && class_at.(previous_offset(first)) == initial && !character(previous_offset(first)).include?("\n")
+        last = next_offset(last) while last < ending && class_at.(last) == initial && !character(last).include?("\n")
         (count - 1).times do
-          last += 1 while !inner && last < @characters.length && word_class(@characters[last], big) == :space
-          klass = word_class(@characters[last], big)
-          last += 1 while last < @characters.length && word_class(@characters[last], big) == klass
+          last = next_offset(last) while !inner && last < ending && class_at.(last) == :space
+          klass = class_at.(last)
+          last = next_offset(last) while last < ending && class_at.(last) == klass
         end
         unless inner
           if initial == :space
-            klass = word_class(@characters[last], big)
-            last += 1 while last < @characters.length && word_class(@characters[last], big) == klass
+            klass = class_at.(last)
+            last = next_offset(last) while last < ending && class_at.(last) == klass
           else
             trailing = last
-            last += 1 while last < @characters.length && @characters[last].match?(/[ \t]/)
-            first -= 1 while last == trailing && first.positive? && @characters[first - 1].match?(/[ \t]/)
+            last = next_offset(last) while last < ending && character(last).match?(/[ \t]/)
+            first = previous_offset(first) while last == trailing && first.positive? && character(previous_offset(first)).match?(/[ \t]/)
           end
         end
-        @offsets[first]...@offsets[last]
+        first...last
       when "p" then paragraph_object(inner, count)
       when "s" then sentence_object(inner, count)
       when "t" then tag_object(position, inner, count)
       when '"', "'", "`"
-        row = row_at(cursor_position)
-        start_index, end_index = character_index(line_start(row)), character_index(line_end(row))
-        quotes = (start_index...end_index).select { |index| @characters[index] == key && !escaped_character?(index) }
+        start, _ending, characters, offsets = character_line(position)
+        position = offsets.bsearch_index { |value| value >= position - start }
+        ending = offsets.bsearch_index { |value| value >= line_end(row_at(start)) - start }
+        quotes = (0...ending).select { |index| characters[index] == key && !escaped_character?(characters, index) }
         pairs = quotes.each_slice(2).select { |pair| pair.length == 2 }
         pair = pairs.find { |first, last| first <= position && position <= last } || pairs.find { |first, _| first > position }
         return unless pair
@@ -46,34 +47,37 @@ module Canopus
           first += 1
         else
           trailing = last + 1
-          last += 1 while last + 1 < end_index && @characters[last + 1].match?(/[ \t]/)
-          first -= 1 while last + 1 == trailing && first > start_index && @characters[first - 1].match?(/[ \t]/)
+          last += 1 while last + 1 < ending && characters[last + 1].match?(/[ \t]/)
+          first -= 1 while last + 1 == trailing && first.positive? && characters[first - 1].match?(/[ \t]/)
         end
-        @offsets[first]...@offsets[inner ? pair.last : last + 1]
+        (start + offsets[first])...(start + offsets[inner ? pair.last : last + 1])
       else
         left, right = {"(" => ["(", ")"], ")" => ["(", ")"], "b" => ["(", ")"],
           "[" => ["[", "]"], "]" => ["[", "]"], "{" => ["{", "}"], "}" => ["{", "}"],
           "B" => ["{", "}"], "<" => ["<", ">"], ">" => ["<", ">"]}[key]
         return unless left
         stack, enclosing = [], []
-        @characters.each_with_index do |character, index|
-          stack << index if character == left
-          if character == right && !stack.empty?
+        offset, pattern = -1, Regexp.union(left, right)
+        while enclosing.length < count && (offset = source.byteindex(pattern, offset + 1))
+          next unless whole_character?(offset)
+          if source.getbyte(offset) == left.ord
+            stack << offset
+          elsif !stack.empty?
             first = stack.pop
-            enclosing << [first, index] if first <= position && index >= position
+            enclosing << [first, offset] if first <= position && offset >= position
           end
         end
         first, last = enclosing[count - 1]
         return unless first
         first += 1 if inner
         last += 1 unless inner
-        @offsets[first]...@offsets[last]
+        first...last
       end
     end
 
-    def escaped_character?(index)
+    def escaped_character?(characters, index)
       slashes = 0
-      while index.positive? && @characters[index - 1] == "\\"
+      while index.positive? && characters[index - 1] == "\\"
         slashes += 1
         index -= 1
       end
@@ -100,8 +104,7 @@ module Canopus
     def sentence_object(inner, count)
       positions, first = [], 0
       source.to_enum(:scan, /[.!?]["')\]]*(?=\s|\z)|\n[ \t]*\n/).each do
-        match = Regexp.last_match
-        ending = source[0...match.end(0)].bytesize
+        ending = Regexp.last_match.byteoffset(0).last
         positions << (first...ending)
         first = ending
       end
@@ -123,13 +126,13 @@ module Canopus
       stack, enclosing = [], []
       source.to_enum(:scan, /<\/?([\w:-]+)\b(?:"[^"]*"|'[^']*'|[^'">])*>/).each do
         match = Regexp.last_match
-        first, last = source[0...match.begin(0)].bytesize, source[0...match.end(0)].bytesize
+        first, last = match.byteoffset(0)
         if match[0].start_with?("</")
           opening = stack.rindex { |item| item[0] == match[1] }
           next unless opening
           _tag, left, content = stack[opening]
           stack.slice!(opening..)
-          enclosing << [left, content, first, last] if left <= @offsets[position] && last > @offsets[position]
+          enclosing << [left, content, first, last] if left <= position && last > position
         elsif !match[0].end_with?("/>")
           stack << [match[1], first, last]
         end
