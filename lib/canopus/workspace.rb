@@ -1301,6 +1301,17 @@ module Canopus
         register_action("edit.move_line_#{direction}") { editor.move_lines(direction); editor.reveal_cursor }
         register_action("editor.paragraph_#{direction}") { editor.move(:"paragraph_#{direction}") }
       end
+      {"edit.delete_line" => ["Delete Line", :delete_lines], "edit.join_lines" => ["Join Lines", :join_lines],
+        "edit.insert_line_above" => ["Insert Line Above", :insert_line, :above], "edit.insert_line_below" => ["Insert Line Below", :insert_line, :below],
+        "edit.sort_lines" => ["Sort Lines Ascending", :sort_lines], "edit.sort_lines_descending" => ["Sort Lines Descending", :sort_lines, {descending: true}],
+        "edit.upper_case" => ["Transform to Upper Case", :transform_case, :upper], "edit.lower_case" => ["Transform to Lower Case", :transform_case, :lower],
+        "edit.title_case" => ["Transform to Title Case", :transform_case, :title], "edit.select_line" => ["Select Line", :select_lines],
+        "edit.delete_word_left" => ["Delete Word Left", :delete_to, :word_left], "edit.delete_word_right" => ["Delete Word Right", :delete_to, :word_right],
+        "edit.delete_to_line_start" => ["Delete to Line Start", :delete_to, :line_start], "edit.delete_to_line_end" => ["Delete to Line End", :delete_to, :line_end],
+        "editor.go_to_bracket" => ["Go to Bracket", :go_to_bracket]}.each do |id, (title, method, *arguments)|
+        options = arguments.last.is_a?(Hash) ? arguments.pop : {}
+        register_action(id, description: title, condition: "Editor") { editor.public_send(method, *arguments, **options) }
+      end
       register_action("edit.toggle_comment") { editor.toggle_comment(prefix: editor.language_document.definition.comment) }
       register_action("language.outline") { show_outline }
       register_action("language.workspace_symbols", description: "Workspace Symbols") { palette_open(:workspace_symbols) }

@@ -236,6 +236,14 @@ module Canopus
     def toggle_comment: (?prefix: String, ?suffix: String?) -> untyped
     def duplicate_lines: () -> untyped
     def move_lines: (Symbol direction) -> untyped
+    def delete_lines: () -> untyped
+    def insert_line: (:above | :below direction) -> untyped
+    def join_lines: () -> untyped
+    def sort_lines: (?descending: bool) -> untyped
+    def transform_case: (:upper | :lower | :title mode) -> untyped
+    def select_lines: () -> untyped
+    def delete_to: (Symbol movement) -> untyped
+    def go_to_bracket: () -> untyped
     def search: (String | Regexp pattern, ?case_sensitive: bool, ?whole_word: bool, ?range: Range[Integer]?) -> Array[Range[Integer]]
     def replace_all: (String | Regexp pattern, String replacement, ?case_sensitive: bool, ?whole_word: bool, ?range: Range[Integer]?) -> untyped
     def replacement_edits: (String | Regexp pattern, String replacement, ?case_sensitive: bool, ?whole_word: bool, ?range: Range[Integer]?) -> Array[[Range[Integer], String]]

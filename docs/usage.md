@@ -58,6 +58,15 @@ offers **Add Cursors to Line Starts**, **Add Cursors to Line Ends**, and
 | Action | Shortcut |
 | --- | --- |
 | Move selected lines | Alt-Shift-Up / Alt-Shift-Down |
+| Delete lines | Cmd-Shift-K on macOS; Ctrl-Shift-K on Linux and Windows |
+| Select lines, one more each time | Cmd-L on macOS; Ctrl-L on Linux and Windows |
+| Join lines | Ctrl-J |
+| Insert a line below or above | Cmd-Enter / Cmd-Shift-Enter on macOS; Ctrl-Enter / Ctrl-Shift-Enter on Linux and Windows |
+| Delete a word to the left or right | Alt-Backspace / Alt-Delete, or Ctrl-Backspace / Ctrl-Delete |
+| Delete to the line start or end | Cmd-Backspace / Cmd-Delete; commands `edit.delete_to_line_start` / `edit.delete_to_line_end` |
+| Go to the matching bracket | Cmd-Shift-\\ on macOS; Ctrl-Shift-\\ on Linux and Windows |
+| Sort lines | Commands `edit.sort_lines` / `edit.sort_lines_descending`; without a multi-line selection, they sort the whole document |
+| Change case | Commands `edit.upper_case` / `edit.lower_case` / `edit.title_case` |
 | Expand or shrink selection | Alt-Up / Alt-Down |
 | Toggle a line comment | Cmd-/ on macOS; Ctrl-/ on Linux and Windows |
 | Indent / outdent | Commands `edit.indent` / `edit.outdent` |

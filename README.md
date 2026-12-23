@@ -100,6 +100,9 @@ plugin options.
 | Add cursor above / below | Ctrl-Alt-Up or Down | Ctrl-Alt-Up or Down |
 | Line-start, line-end, or regex cursors | Command palette | Command palette |
 | Move lines | Alt-Shift-Up or Down | Alt-Shift-Up or Down |
+| Delete / select / join lines | Cmd-Shift-K / Cmd-L / Ctrl-J | Ctrl-Shift-K / Ctrl-L / Ctrl-J |
+| Insert line below / above | Cmd-Enter / Cmd-Shift-Enter | Ctrl-Enter / Ctrl-Shift-Enter |
+| Matching bracket | Cmd-Shift-Backslash | Ctrl-Shift-Backslash |
 | Completion / definition / rename | Ctrl-Space / F12 / F2 | Ctrl-Space / F12 / F2 |
 | Split / terminal | Cmd-Backslash / Ctrl-Backtick | Ctrl-Backslash / Ctrl-Backtick |
 | Close / reopen tab | Cmd-W / Cmd-Shift-T | Ctrl-W / Ctrl-Shift-T |

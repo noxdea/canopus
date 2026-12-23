@@ -77,12 +77,7 @@ module Canopus
       end
       texts = merged_selections(@selections, touching: false).map do |selection|
         if text == "\n" && auto_indent
-          indent = language_document.indent_for(selection.start, tab_size: @tab_size, use_tabs: @use_tabs)
-          if language_document.definition == Language::PLAIN
-            before = @buffer.line(@buffer.rope.point_at(selection.start).row)[0, @buffer.rope.point_at(selection.start).column]
-            indent += @use_tabs ? "\t" : " " * @tab_size if before.rstrip.end_with?("{", "[", "(")
-          end
-          @buffer.line_ending + indent
+          @buffer.line_ending + newline_indent(selection.start)
         elsif closer
           text + @buffer.rope.byteslice(selection.range).to_s + closer
         else
@@ -471,7 +466,12 @@ module Canopus
       return if changes.empty?
       # Only offsets are mapped, so the edited rope is not built here as well.
       patch = Patch.new(@buffer.rope, @buffer.rope, changes)
-      selections = @selections.map { |s| Selection.new(s.id, patch.map_offset(s.anchor, bias: :left), patch.map_offset(s.head), nil) }
+      selections = @selections.map do |s|
+        head = patch.map_offset(s.head)
+        # A cursor stays a cursor instead of selecting the text that replaced its surroundings.
+        Selection.new(s.id, s.empty? ? head : patch.map_offset(s.anchor, bias: :left), head, nil)
+      end
+      selections = merged_selections(selections)
       @buffer.edit(changes, kind: kind, selections: selections, before_selections: @selections)
       set_selections(selections)
     end
@@ -601,22 +601,36 @@ module Canopus
       end
     end
     def selected_rows
-      @selections.flat_map do |s|
-        first, last = @buffer.rope.point_at(s.start).row, @buffer.rope.point_at(s.end).row
-        last -= 1 if !s.empty? && last > first && s.end == @buffer.rope.line_start(last)
-        (first..last).to_a
-      end.uniq.sort
+      @selections.flat_map { |selection| rows_of(selection).to_a }.uniq.sort
+    end
+    def common_bytes(left, right) = left.zip(right).take_while { |one, other| one == other }.sum { |char, _| char.bytesize }
+    def newline_indent(offset)
+      indent = language_document.indent_for(offset, tab_size: @tab_size, use_tabs: @use_tabs)
+      if language_document.definition == Language::PLAIN
+        point = @buffer.rope.point_at(offset)
+        before = @buffer.line(point.row)[0, point.column]
+        indent += @use_tabs ? "\t" : " " * @tab_size if before.rstrip.end_with?("{", "[", "(")
+      end
+      indent
     end
     def change_lines(kind)
-      changes = selected_rows.map do |row|
+      changes = selected_rows.filter_map do |row|
         start = @buffer.rope.line_start(row)
         value = @buffer.line(row)
-        [start...(start + value.bytesize), yield(value)]
+        changed = yield(value)
+        next if changed == value
+        # Replace only what differs, so that a cursor in the rest of the line keeps its place.
+        head = common_bytes(value.each_char, changed.each_char)
+        value, changed = [value, changed].map { |text| text.byteslice(head..) }
+        tail = common_bytes(value.each_char.reverse_each, changed.each_char.reverse_each)
+        [(start + head)...(start + head + value.bytesize - tail), changed.byteslice(0, changed.bytesize - tail)]
       end
       edit(changes, kind: kind)
     end
   end
 end
 
+require_relative "editor/line_editable"
 require_relative "editor/snippet_expandable"
+Canopus::Editor.include Canopus::Editor::LineEditable
 Canopus::Editor.include Canopus::Editor::SnippetExpandable

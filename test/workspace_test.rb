@@ -59,6 +59,25 @@ class WorkspaceTest < Minitest::Test
     assert_equal "one one\ntwo", @workspace.editor.buffer.text
   end
 
+  def test_line_shortcuts_reach_editor_actions_outside_vim_mode
+    text = -> { @workspace.editor.buffer.text }
+    @workspace.new_buffer.insert_text("one two\n  three\nfour", auto_indent: false, pair: false)
+    @workspace.editor.select(0)
+    {"ctrl-enter" => "one two\n\n  three\nfour", "ctrl-shift-k" => "one two\n  three\nfour", "ctrl-shift-enter" => "one two\n  \n  three\nfour",
+      "alt-backspace" => "one two\n\n  three\nfour", "cmd-shift-k" => "one two\n  three\nfour", "ctrl-delete" => "one two\nthree\nfour",
+      "cmd-delete" => "one two\n\nfour", "cmd-backspace" => "one two\nfour", "ctrl-j" => "one two four"}.each do |stroke, expected|
+      key(stroke)
+      assert_equal expected, text.call, stroke
+    end
+    key("cmd-l")
+    assert_equal 0...12, @workspace.editor.primary.range
+    @workspace.call("edit.title_case")
+    assert_equal "One Two Four", text.call
+    @workspace.settings.merge!("vim_mode" => true)
+    %w[ctrl-shift-k ctrl-j ctrl-enter].each { |stroke| key(stroke) }
+    assert_equal "One Two Four", text.call
+  end
+
   def test_settings_keymap_replaces_old_bindings_and_updates_palette_labels
     @workspace.settings.merge!("keymap" => [{"bindings" => {"f8 f9" => "pane.split_right", "f12" => "file.new"}}])
     key("f8")

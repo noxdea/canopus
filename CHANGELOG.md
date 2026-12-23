@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add commands to delete, join, sort, and select lines, insert a line above or below, change case, delete by word or to either end of the line, and go to the matching bracket.
+- Keep the cursor in place when toggling a comment or changing the indentation without a selection. The whole line became selected, so the next key replaced it.
 - Add Replace in Project (Cmd-Shift-H or Ctrl-Shift-H): matches are replaced in the search results as unsaved edits to review before saving.
 - Highlight and count matches while you type in Find and Replace, and start searches with the selected text.
 - Continue, pause, and step through a debug session (F5, F6, F10, F11, and Shift-F11), toggle breakpoints with F9, and apply breakpoint changes while the program runs.
