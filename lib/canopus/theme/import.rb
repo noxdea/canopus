@@ -11,7 +11,7 @@ module Canopus
         "sideBar.background" => :panel, "panel.background" => :panel,
         "panel.border" => :border, "editorGroup.border" => :border,
         "tab.activeBackground" => :active_tab, "descriptionForeground" => :muted,
-        "focusBorder" => :accent, "editor.selectionBackground" => :selection,
+        "focusBorder" => :accent, "editor.selectionBackground" => :selection, "editor.findMatchHighlightBackground" => :"search.match",
         "editorCursor.foreground" => :cursor, "editor.lineHighlightBackground" => :current_line,
         "statusBar.background" => :status, "errorForeground" => :error,
         "editorError.foreground" => :"diagnostic.error", "problemsErrorIcon.foreground" => :"diagnostic.error",

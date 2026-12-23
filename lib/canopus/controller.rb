@@ -166,6 +166,7 @@ module Canopus
       if @workspace.palette
         return if [:workspace_edit, :confirm_close, :confirm_tab_close, :confirm_terminal_close, :confirm_terminal_paste, :trash_file, :recovery,
           :breakpoint_actions].include?(@workspace.palette[:kind])
+        @workspace.palette[:query].clear if @workspace.palette.delete(:seeded)
         @workspace.palette[:query] << text
         @workspace.update_palette
       elsif (terminal = focused_terminal)
@@ -440,6 +441,7 @@ module Canopus
       if palette[:search_options] && (option = {"ctrl-alt-r" => :regexp, "ctrl-alt-c" => :case_sensitive, "ctrl-alt-w" => :whole_word, "ctrl-alt-s" => :selection_only}[stroke])
         return if option == :selection_only && palette[:kind].start_with?("project_")
         palette[:search_options][option] = !palette[:search_options][option]
+        @workspace.update_palette
         return
       end
       case stroke
@@ -462,7 +464,7 @@ module Canopus
       when "backspace"
         return if [:workspace_edit, :confirm_close, :confirm_tab_close, :confirm_terminal_close, :confirm_terminal_paste, :trash_file, :recovery,
           :breakpoint_actions].include?(palette[:kind])
-        palette[:query] = palette[:query].grapheme_clusters[0...-1].join
+        palette[:query] = palette.delete(:seeded) ? +"" : palette[:query].grapheme_clusters[0...-1].join
         @workspace.update_palette
       when "enter"
         if palette[:kind] == :workspace_edit

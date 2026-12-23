@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add Replace in Project (Cmd-Shift-H or Ctrl-Shift-H): matches are replaced in the search results as unsaved edits to review before saving.
+- Highlight and count matches while you type in Find and Replace, and start searches with the selected text.
 - Continue, pause, and step through a debug session (F5, F6, F10, F11, and Shift-F11), toggle breakpoints with F9, and apply breakpoint changes while the program runs.
 - Attach to a Ruby process started with `rdbg --open --port`, on this machine only, and leave it running when debugging stops.
 - Show the contents of the Debug, Debug Console, Problems, Tests, and Hierarchy panels, which displayed an object description instead, draw the Source Control tree in place, and stop redrawing continuously while a panel is open.

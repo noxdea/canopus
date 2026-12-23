@@ -220,6 +220,10 @@ module Canopus
     def close_language_documents: (?Buffer? buffer) -> void
     def semantic_spans_for: (Buffer buffer, Integer row) -> Array[[Integer, Integer, String]]
     def diagnostic_decorations: (Buffer buffer, Range[Integer] rows) -> Array[Decoration::Item]
+    def search_match_decorations: (Buffer buffer, Range[Integer] rows, ?Editor? current) -> Array[Decoration::Item]
+    def seed_search_query: () -> void
+    def preview_search: () -> void
+    def clear_search_preview: () -> void
     def breakpoint_decorations: (Buffer buffer, Range[Integer] rows, ?Editor? current) -> Array[Decoration::Item]
     def toggle_breakpoint: (Editor editor, Integer row) -> Debug::Breakpoints::Entry?
     def show_breakpoint_menu: (Editor editor, Integer row) -> palette_state?

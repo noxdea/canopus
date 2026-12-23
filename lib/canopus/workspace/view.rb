@@ -1077,6 +1077,9 @@ module Canopus
         end.join(" ")
       end
       @scene.clip(box) { text(title, box.x + 16, box.y + 12, color: :muted, size: palette[:search_options] ? 10 : 12) }
+      if palette[:status]
+        @scene.clip(box) { text(palette[:status].lines.first.to_s.chomp, box.x + 16, box.y + 58, color: :muted, size: 11) }
+      end
       query = palette_query_text(palette)
       text(query.empty? ? "Type here…" : query, box.x + 16, box.y + 36, color: query.empty? ? :muted : :foreground)
       @scene.clip(box) do

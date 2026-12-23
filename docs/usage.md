@@ -71,8 +71,10 @@ for modal editing.
 
 ## Search and replace
 
-Press **Cmd-F** or **Ctrl-F** to search the current document. Enter a query and
-press Enter to select the first match. While the search prompt is open,
+Press **Cmd-F** or **Ctrl-F** to search the current document. Matches are
+highlighted and counted as you type, in documents up to 1 MiB. Press Enter to
+select the first match. Text selected on one line becomes the query, and typing
+replaces it. While the search prompt is open,
 **Ctrl-Alt-R** toggles regular expressions, **Ctrl-Alt-C** toggles case matching,
 **Ctrl-Alt-W** toggles whole words, and **Ctrl-Alt-S** limits the search to the
 selection you made before opening the prompt.

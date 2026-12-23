@@ -90,6 +90,7 @@ module Canopus
       @decorations.register(:merge_conflict) { |buffer, rows| git_conflict_decorations(buffer, rows) }
       @decorations.register(:blame) { |buffer, rows, current| git_blame_decorations(buffer, rows, current) }
       @decorations.register(:diagnostics) { |buffer, rows| diagnostic_decorations(buffer, rows) }
+      @decorations.register(:search_match) { |buffer, rows, current| search_match_decorations(buffer, rows, current) }
       @decorations.register(:document_highlight) { |buffer, rows, current| document_highlight_decorations(buffer, rows, current) }
       @decorations.register(:document_link) { |buffer, rows, current| document_link_decorations(buffer, rows, current) }
       @decorations.register(:inlay_hint) { |buffer, rows| inlay_hint_decorations(buffer, rows) }
@@ -144,6 +145,7 @@ module Canopus
         cancel_workspace_symbol_search
       end
       previous, @palette = @palette, @closed ? nil : value
+      clear_search_preview
       rename = previous&.dig(:kind) == :rename && previous[:rename]
       if rename && !previous.equal?(@submitting_rename_palette) && !rename.equal?(@palette&.dig(:rename))
         release_rename_snapshot(rename)
@@ -767,6 +769,7 @@ module Canopus
         @palette[:search_options] = {regexp: false, case_sensitive: true, whole_word: false, selection_only: false}
         @palette[:selection] = editor.primary.range unless editor.primary.empty?
         @palette[:editor], @palette[:version] = editor, editor.buffer.version
+        seed_search_query
       elsif kind == :regex_matches
         @palette[:editor], @palette[:version] = editor, editor.buffer.version
       end
@@ -779,6 +782,7 @@ module Canopus
     end
     def update_palette
       return unless @palette
+      preview_search
       if @palette[:kind] == :commands
         context = @palette.fetch(:command_context)
         definitions = @commands.each(context: context).to_a
@@ -1051,6 +1055,7 @@ module Canopus
       elsif kind == :replace_query
         search_query(query, search_state) # Validate before accepting replacement text.
         self.palette = {kind: :replace_value, query: +"", pattern: query, index: 0, matches: [], **search_state}
+        preview_search
       elsif kind == :replace_value
         expression, options = search_query(pattern, search_state)
         @message = "#{replace_in_buffer(expression, query, **options)} replacements (unsaved)"
@@ -1558,6 +1563,7 @@ require_relative "workspace/git_history"
 require_relative "workspace/git_remote"
 require_relative "workspace/git_blame"
 require_relative "workspace/project_searchable"
+require_relative "workspace/search_previewable"
 require_relative "workspace/editor_configurable"
 require_relative "workspace/settings_aware"
 require_relative "workspace/keymap_aware"
@@ -1584,6 +1590,7 @@ Canopus::Workspace.include Canopus::Workspace::GitHistory
 Canopus::Workspace.include Canopus::Workspace::GitRemote
 Canopus::Workspace.include Canopus::Workspace::GitBlame
 Canopus::Workspace.include Canopus::Workspace::ProjectSearchable
+Canopus::Workspace.include Canopus::Workspace::SearchPreviewable
 Canopus::Workspace.include Canopus::Workspace::EditorConfigurable
 Canopus::Workspace.include Canopus::Workspace::SettingsAware
 Canopus::Workspace.include Canopus::Workspace::KeymapAware
