@@ -460,7 +460,7 @@ module Canopus
         pane.editors.delete(current)
         pane.editors.insert(closed.index.clamp(0, pane.editors.length), current)
         pane.active_index = pane.editors.index(current)
-        position = Patch::Reload.new(nil, current.buffer.rope)
+        position = Patch::Reload.new(current.buffer.rope, current.buffer.rope)
         closed.selections.each_with_index do |(anchor, head), index|
           current.select(position.map_offset(anchor), position.map_offset(head), add: index.positive?)
         end

@@ -121,7 +121,7 @@ module Canopus
           current = pane.open(buffer)
           current.language = definition_for(buffer.path)
           apply_editor_settings(current)
-          position = Patch::Reload.new(nil, buffer.rope)
+          position = Patch::Reload.new(buffer.rope, buffer.rope)
           if tab["selections"]
             selections = tab["selections"]
             raise Error, "invalid session selections" unless selections.is_a?(Array) && selections.length.between?(1, 10_000)
