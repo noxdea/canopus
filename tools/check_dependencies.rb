@@ -54,7 +54,10 @@ Dir.mktmpdir("#{entry}-install-") do |directory|
   abort output unless status.success?
   installed = File.join(installation, "gems", "#{specification.name}-#{specification.version}")
   script = <<~RUBY
+    # Canopus requires these lazily; RubyGems leaves a dependency inactive
+    # until then when several installed versions satisfy it.
     require "prism"
+    require "antares"
     require #{entry.inspect}
     require "canopus/plugins/registry"
     require "canopus/plugins/isolated_runtime"
