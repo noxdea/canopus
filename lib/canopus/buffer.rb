@@ -289,7 +289,7 @@ module Canopus
         detection = encoding ? detection_for_encoding(encoding) : @detection
         encoded = Menkar.encode(snapshot.to_s, detection)
         Tempfile.create([".canopus-", ".tmp"], File.dirname(destination), binmode: true) do |file|
-          file.chmod(File.stat(destination).mode & 0o777) if original
+          file.chmod(original ? File.stat(destination).mode & 0o777 : 0o666 & ~File.umask)
           file.write(encoded)
           file.flush
           file.fsync

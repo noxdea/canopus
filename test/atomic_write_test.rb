@@ -27,6 +27,18 @@ class AtomicWriteTest < Minitest::Test
     end
   end
 
+  def test_saving_a_new_file_uses_the_same_mode_as_any_created_file
+    Dir.mktmpdir("canopus-new-file-") do |root|
+      reference, path = File.join(root, "reference"), File.join(root, "new.txt")
+      File.write(reference, "")
+      Canopus::Buffer.new("text").save(path)
+      assert_equal File.stat(reference).mode, File.stat(path).mode
+      File.chmod(0o600, path)
+      Canopus::Buffer.new("again").save(path, force: true)
+      assert_equal 0o600, File.stat(path).mode & 0o777 unless Gem.win_platform?
+    end
+  end
+
   def test_buffer_save_keeps_edits_made_during_write_dirty
     with_destination(:buffer) do |path|
       buffer = Canopus::Buffer.open(path)
