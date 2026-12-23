@@ -8,6 +8,9 @@ module Canopus
       @tab_size = tab_size
     end
     def transform(text, offsets, checkpoint: nil, overlays: nil)
+      if text.ascii_only? && !text.include?("\t") && offsets.length == text.length + 1
+        return overlays ? [text, offsets, overlays] : [text, offsets]
+      end
       output, positions, column, i, input_byte = +"", [offsets.first], 0, 0, 0
       boundaries = {0 => 0} if overlays
       text.each_grapheme_cluster do |char|

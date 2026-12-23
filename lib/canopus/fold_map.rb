@@ -2,6 +2,11 @@
 
 module Canopus
   class FoldMap
+    # Unfolded ASCII lines have identical byte and column offsets. Sharing them
+    # by length keeps a map from storing eight bytes per source character.
+    COLUMNS = Hash.new { |cache, length| cache[length] = (0..length).to_a.freeze }
+    SHARED_COLUMN_LIMIT = 512
+    private_constant :COLUMNS, :SHARED_COLUMN_LIMIT
     attr_reader :ranges
     def initialize = @ranges = []
     def fold(range)
@@ -27,6 +32,13 @@ module Canopus
       end
     end
     def transform(rope, row, max_bytes: nil, from: 0, checkpoint: nil)
+      if @ranges.empty? && !max_bytes && from.zero?
+        value = rope.line(row)
+        return [value, COLUMNS[value.length]] if value.length <= SHARED_COLUMN_LIMIT && value.ascii_only?
+        text, offsets = +"", [0]
+        append(text, offsets, value, 0, checkpoint)
+        return [text, offsets]
+      end
       start = rope.line_start(row)
       return nil if @ranges.any? { |range| range.begin < start && range.end >= start }
       finish = line_end(rope, row)
@@ -77,6 +89,16 @@ module Canopus
     end
     def append(text, offsets, value, local, checkpoint)
       text << value
+      if value.ascii_only?
+        finish = local + value.bytesize
+        while local < finish
+          checkpoint&.call
+          last = [local + 65_536, finish].min
+          offsets.concat(((local + 1)..last).to_a)
+          local = last
+        end
+        return
+      end
       value.each_char.with_index do |char, index|
         checkpoint&.call if (index & 1023).zero?
         local += char.bytesize

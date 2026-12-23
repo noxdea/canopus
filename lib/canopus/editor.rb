@@ -400,8 +400,7 @@ module Canopus
     # Apply externally computed edits with the same selection history as typing.
     def edit(changes, kind: :edit)
       return if changes.empty?
-      after = @buffer.rope.apply_edits(changes)
-      patch = Patch.new(@buffer.rope, after, changes)
+      patch = Patch.new(@buffer.rope, nil, changes) # Offsets map without building the edited rope twice.
       selections = @selections.map { |s| Selection.new(s.id, patch.map_offset(s.anchor, bias: :left), patch.map_offset(s.head), nil) }
       @buffer.edit(changes, kind: kind, selections: selections, before_selections: @selections)
       set_selections(selections)

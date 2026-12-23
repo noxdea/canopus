@@ -18,7 +18,12 @@ module Canopus
       end.freeze
     end
     def map_offset(offset, bias: :right)
-      Denebola::Anchor.new(offset, bias: bias).transform(@edits.map { |e| [e.old_range, e.new_text] }).offset
+      index = @edits.bsearch_index { |edit| edit.old_range.begin > offset } || @edits.length
+      return offset if index.zero?
+      edit = @edits[index - 1]
+      return offset + edit.new_range.end - edit.old_range.end if edit.old_range.end < offset
+      return edit.new_range.end if bias == :right
+      @edits.bsearch { |candidate| candidate.old_range.end >= offset }.new_range.begin
     end
     def inverse = Patch.new(after, before, edits.map { |e| [e.new_range, e.old_text] })
     def compose(other) = Composite.new([self, other])

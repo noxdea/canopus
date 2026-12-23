@@ -98,6 +98,28 @@ class EditorTest < Minitest::Test
     end
   end
 
+  def test_patch_offsets_match_the_rope_anchor_reference
+    random = Random.new(42)
+    300.times do
+      text, position, changes = "x" * random.rand(0..14), 0, []
+      random.rand(0..5).times do
+        first = position + random.rand(0..3)
+        position = first + random.rand(0..3)
+        break if position > text.bytesize
+        changes << [first...position, "y" * random.rand(0..3)]
+      end
+      rope = Denebola::Rope.new(text)
+      patch = Canopus::Patch.new(rope, rope.apply_edits(changes), changes)
+      [patch, patch.inverse].each do |current|
+        edits = current.edits.map { |edit| [edit.old_range, edit.new_text] }
+        (0..current.before.bytesize).to_a.product(%i[left right]) do |offset, bias|
+          expected = Denebola::Anchor.new(offset, bias: bias).transform(edits).offset
+          assert_equal expected, current.map_offset(offset, bias: bias), [changes, offset, bias].inspect
+        end
+      end
+    end
+  end
+
   def test_selection_invariants_search_indent_comment
     editor = Canopus::Editor.new(Canopus::Buffer.new("one one\ntwo"))
     editor.select(0, 3).select_next_occurrence

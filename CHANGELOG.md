@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Open files under 1 MiB, type with many cursors, and undo bulk edits several times faster by mapping offsets with binary search and sharing column data between plain ASCII lines.
+
 ## 0.6.2 — 2026-09-23
 
 - Use Xamidimura for stable source snapshots and SHA-256 save-conflict checks.
