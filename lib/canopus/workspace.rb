@@ -1416,7 +1416,8 @@ module Canopus
       when "wq" then call("file.save"); call("file.close")
       when "split", "sp" then split(:vertical)
       when "vsplit", "vs" then split(:horizontal)
-      else open(command.delete_prefix("e ")) if command.start_with?("e ")
+      when /\Ae / then open(command.delete_prefix("e "))
+      when /\S/ then self.message = "Not an editor command: #{command}"
       end
     end
 

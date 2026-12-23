@@ -12,6 +12,7 @@
 - Report an error when asked to open a directory instead of showing an empty buffer.
 - Select exactly the word under the cursor when adding its next occurrence or double-clicking, select the last line on triple-click, keep adjacent occurrences as separate selections, and scroll to a newly added occurrence.
 - Convert pasted line breaks to the document's line endings.
+- In Vim mode, let a count before `.` replace the count of the repeated change, accept a count before a register, open one line per count for `o` and `O`, and report unknown Ex commands.
 - Scroll to the first match after a buffer search.
 - Duplicate a multi-line selection as one block instead of repeating each line in place.
 

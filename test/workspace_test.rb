@@ -493,6 +493,13 @@ class WorkspaceTest < Minitest::Test
     assert_equal 12...21, click.call(16, 3)
   end
 
+  def test_unknown_vim_command_is_reported
+    @workspace.settings.merge!("vim_mode" => true)
+    [":", *"frobnicate".chars].each { |character| type(character) }
+    key("enter")
+    assert_equal "Not an editor command: frobnicate", @workspace.message
+  end
+
   def test_close_requires_explicit_discard_and_vim_routes_text_once
     @workspace.settings.merge!("vim_mode" => true)
     key("i")

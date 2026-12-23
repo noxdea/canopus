@@ -5964,6 +5964,139 @@
     "text": "abef ghi"
   },
   {
+    "name": "counted-repeat-3x2.",
+    "cursor": 0,
+    "register": " t",
+    "type": "v",
+    "text": "wo three four five six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-x3..",
+    "cursor": 0,
+    "register": "two",
+    "type": "v",
+    "text": " three four five six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-d2w3.",
+    "cursor": 0,
+    "register": "three four five ",
+    "type": "v",
+    "text": "six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-2d2w1.",
+    "cursor": 0,
+    "register": "five ",
+    "type": "v",
+    "text": "six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-3iZesc2.",
+    "cursor": 3,
+    "register": "",
+    "type": "v",
+    "text": "ZZZZZone two three four five six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-c2w30escw10.",
+    "cursor": 4,
+    "register": "three four five six seven\na\nb\nc\nd\ne",
+    "type": "v",
+    "text": "30 30\nf\n"
+  },
+  {
+    "name": "counted-repeat-rZl3.",
+    "cursor": 3,
+    "register": "",
+    "type": "v",
+    "text": "ZZZZtwo three four five six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-2j2dd1.",
+    "cursor": 36,
+    "register": "d\n",
+    "type": "V",
+    "text": "one two three four five six seven\na\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-gU2w3.",
+    "cursor": 0,
+    "register": "",
+    "type": "v",
+    "text": "ONE TWO THREE four five six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-J2.",
+    "cursor": 35,
+    "register": "",
+    "type": "v",
+    "text": "one two three four five six seven a b\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-fodiw2.",
+    "cursor": 3,
+    "register": "  three",
+    "type": "v",
+    "text": "one four five six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-vld3.",
+    "cursor": 0,
+    "register": "e ",
+    "type": "v",
+    "text": "two three four five six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-yy2jp2.",
+    "cursor": 72,
+    "register": "one two three four five six seven\n",
+    "type": "V",
+    "text": "one two three four five six seven\na\nb\none two three four five six seven\none two three four five six seven\none two three four five six seven\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-df 2.",
+    "cursor": 0,
+    "register": "two three ",
+    "type": "v",
+    "text": "four five six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-\"a2x3.",
+    "cursor": 0,
+    "register": "e t",
+    "type": "v",
+    "text": "wo three four five six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-3\"ax",
+    "cursor": 0,
+    "register": "one",
+    "type": "v",
+    "text": " two three four five six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-2\"a3x",
+    "cursor": 0,
+    "register": "one tw",
+    "type": "v",
+    "text": "o three four five six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-2oZesc",
+    "cursor": 36,
+    "register": "",
+    "type": "v",
+    "text": "one two three four five six seven\nZ\nZ\na\nb\nc\nd\ne\nf\n"
+  },
+  {
+    "name": "counted-repeat-2OYZesc1.",
+    "cursor": 4,
+    "register": "",
+    "type": "v",
+    "text": "YZ\nYZ\nYZ\none two three four five six seven\na\nb\nc\nd\ne\nf\n"
+  },
+  {
     "name": "visual-counted-shift-v->",
     "cursor": 8,
     "register": "",

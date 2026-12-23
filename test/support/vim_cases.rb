@@ -124,6 +124,13 @@ module VimCases
       ["change-line-repeat", "one\ntwo\nthree", 0, %w[c c X esc j .]],
       ["visual-yank-gv", "abc def ghi", 2, %w[v l l y g v d]]
     ]
+    counted = "one two three four five six seven\na\nb\nc\nd\ne\nf\n"
+    [%w[3 x 2 .], %w[x 3 . .], %w[d 2 w 3 .], %w[2 d 2 w 1 .], %w[3 i Z esc 2 .], %w[c 2 w 3 0 esc w 1 0 .],
+      %w[r Z l 3 .], %w[2 j 2 d d 1 .], %w[g U 2 w 3 .], %w[J 2 .], %w[f o d i w 2 .], %w[v l d 3 .],
+      %w[y y 2 j p 2 .], ["d", "f", " ", "2", "."], %w[" a 2 x 3 .], %w[3 " a x], %w[2 " a 3 x],
+      %w[2 o Z esc], %w[2 O Y Z esc 1 .]].each do |keys|
+      extras << ["counted-repeat-#{keys.join}", counted, 0, keys]
+    end
     %w[v V ctrl-v].each do |mode|
       %w[> <].each do |operator|
         extras << ["visual-counted-shift-#{mode}-#{operator}", "a        bcd\ne        fgh\nijkl", 1, [mode, "j", "l", "2", operator]]

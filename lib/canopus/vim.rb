@@ -47,8 +47,9 @@ module Canopus
         @count << key
         return
       end
-      explicit = !@count.empty?
-      count = explicit ? @count.to_i.clamp(1, 10_000) : 1
+      explicit = !!@register_count || !@count.empty?
+      count = ((@register_count || 1) * (@count.empty? ? 1 : @count.to_i)).clamp(1, 10_000)
+      @register_count = nil
       @count.clear
       return operate_key(key, count, explicit) if @operator
       if visual? && (%w[d c y > < = x s D C Y].include?(key))
@@ -107,9 +108,9 @@ module Canopus
         @editor.select(normal_offset(@editor.primary.head))
         @command.clear
       when "."
-        change = @last_change.dup
+        change = explicit ? recount(@last_change, count) : @last_change.dup
         @command.clear
-        count.times { replay(change) }
+        replay(change)
       when "J" then join_lines(count)
       when "~"
         if visual?
@@ -163,6 +164,7 @@ module Canopus
       position = cursor_position
       @last_visual = [@mode, @visual_anchor, @visual_head] if visual?
       @mode, @operator, @prefix, @count, @command = :normal, nil, nil, +"", []
+      @register_count = nil
       @register = '"'
       @editor.select(normal_offset(position))
     end
@@ -181,7 +183,11 @@ module Canopus
         if @insert_count > 1
           keys = recorded.drop(@insert_prefix_length)[0...-1]
           repeats, @insert_count = @insert_count - 1, 1
-          repeats.times { keys.each { |item| insert_key(item) } }
+          opened = %w[o O].include?(recorded[@insert_prefix_length - 1])
+          repeats.times do
+            @editor.insert_text("\n", pair: false) if opened
+            keys.each { |item| insert_key(item) }
+          end
         end
         position = if @block_insert_start
           @block_insert_keep_start ? @editor.buffer.resolve(@block_insert_start) : @editor.selections.first.head
@@ -283,6 +289,7 @@ module Canopus
         end
       when '"'
         @register = key
+        @register_count = count if @prefix_explicit
         return
       when "q"
         if key.match?(/\A[a-zA-Z]\z/)
@@ -385,6 +392,26 @@ module Canopus
     def finish_change
       @last_change = @command.dup unless @command.empty?
       @command.clear
+    end
+
+    # A count before "." replaces every count in the change; a visual change
+    # keeps its own size.
+    def recount(change, count)
+      return change.dup if change.empty? || %w[v V ctrl-v].include?(change.first) || change.first(2) == %w[g v]
+      kept, rest = [], change
+      drop_count = -> { rest = rest.drop_while { |key| key.match?(/\A\d\z/) } if rest.first&.match?(/\A[1-9]\z/) }
+      take = ->(length) { kept, rest = kept + rest.take(length), rest.drop(length) }
+      drop_count.call
+      if rest.first == '"'
+        take.call(2)
+        drop_count.call
+      end
+      if %w[d c y > < =].include?(rest.first) || rest.first == "g" && %w[u U ~].include?(rest[1])
+        take.call(rest.first == "g" ? 2 : 1)
+        drop_count.call
+      end
+      register = kept.first == '"' ? 2 : 0
+      kept.take(register) + count.to_s.chars + kept.drop(register) + rest
     end
 
     def replay(keys, group: false, count: 1)
