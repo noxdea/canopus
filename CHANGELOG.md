@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Replace in Project (Cmd-Shift-H or Ctrl-Shift-H): matches are replaced in the search results as unsaved edits to review before saving.
+- Update other open search results once per replacement instead of once per changed file.
 - Add Find Next and Find Previous (F3 and Shift-F3, or Cmd-G and Cmd-Shift-G on macOS) and Go to Line (Ctrl-G).
 - Copy or cut the whole line when nothing is selected, instead of clearing the clipboard, and paste text from several selections one piece per cursor.
 - Type over automatic closing brackets and quotes, delete an empty pair with one Backspace, and stop adding a closer before a word or doubling an apostrophe inside one.

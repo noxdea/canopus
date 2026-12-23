@@ -1060,6 +1060,7 @@ module Canopus
       @scene.shadow(box.x, box.y, box.width, box.height, color: "#0008", blur: 14)
       @scene.quad(box.x, box.y, box.width, box.height, color: @theme[:panel], radius: 8, border_width: 1, border_color: @theme[:border])
       labels = {commands: "Command palette", files: "Open file", search: "Find in buffer", go_to_line: "Go to line (LINE or LINE:COLUMN)", save_as: "Save as",
+                project_replace: "Replace in project: find", project_replace_value: "Replace “#{palette[:pattern]}” in project with",
                 confirm_close: "Unsaved changes", breakpoint_actions: "Breakpoint", breakpoint_edit: "Breakpoint value",
                 git_file_history: "File history", git_commit_history: "Commit history", git_commit_paths: "Changed files",
                 git_revision_compare: "Compare revisions (FROM..TO)", git_remotes: "Git remote",
@@ -1067,7 +1068,7 @@ module Canopus
       title = labels.fetch(palette[:kind], palette[:kind].to_s)
       if palette[:search_options]
         title += "  Ctrl+Alt " + {regexp: "R:regex", case_sensitive: "C:case", whole_word: "W:word", selection_only: "S:selection"}.filter_map do |key, label|
-          "#{label}=#{palette[:search_options][key] ? 'on' : 'off'}" unless key == :selection_only && palette[:kind] == :project_search
+          "#{label}=#{palette[:search_options][key] ? 'on' : 'off'}" unless key == :selection_only && palette[:kind].start_with?("project_")
         end.join(" ")
       end
       @scene.clip(box) { text(title, box.x + 16, box.y + 12, color: :muted, size: palette[:search_options] ? 10 : 12) }

@@ -38,6 +38,8 @@ module Canopus
       attr_accessor view_end: Integer?
       def self.new: (Buffer buffer, Buffer::Anchor first, Buffer::Anchor last, String title, ?Integer? view_start, ?Integer? view_end) -> instance
     end
+    def self.coalesce_refreshes: [T] () { () -> T } -> T
+    def self.defer_refresh: (MultiBuffer projection) -> boolish
     attr_reader excerpts: Array[Excerpt]
     def initialize: (?excerpts: Array[[Buffer, Range[Integer]] | [Buffer, Range[Integer], String?]]) -> void
     def add_excerpt: (Buffer buffer, Range[Integer] range, ?title: String?) -> self

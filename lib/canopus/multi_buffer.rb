@@ -5,6 +5,26 @@ module Canopus
   class MultiBuffer < Buffer
     Excerpt = Struct.new(:buffer, :first, :last, :title, :view_start, :view_end)
     attr_reader :excerpts
+
+    # Within the block, projections of the edited sources wait and then rebuild
+    # once, instead of once for every source.
+    def self.coalesce_refreshes
+      return yield if @stale
+      begin
+        @stale = {}.compare_by_identity
+        yield
+      ensure
+        stale, @stale = @stale, nil
+        stale.each_key do |projection|
+          projection.send(:refresh)
+        rescue StandardError => error
+          # The sources are already edited, so this must not look like a failed edit.
+          warn "Canopus search result refresh failed: #{error.message}"
+        end
+      end
+    end
+    def self.defer_refresh(projection) = @stale && @stale[projection] = true
+
     def initialize(excerpts: [])
       super("")
       @excerpts, @source_subscriptions, @multi_undo, @multi_redo = [], {}, [], []
@@ -24,7 +44,7 @@ module Canopus
       raise Error, "excerpts of the same buffer must be disjoint and nonadjacent" if overlap
       label = title || "#{buffer.path || 'Untitled'}:#{buffer.rope.point_at(range.begin).row + 1}"
       @excerpts << Excerpt.new(buffer, buffer.anchor(range.begin, bias: :left), buffer.anchor(ending, bias: :right), label.to_s.freeze)
-      @source_subscriptions[buffer] ||= buffer.on_edit { refresh unless @syncing }
+      @source_subscriptions[buffer] ||= buffer.on_edit { source_edited }
       refresh unless @building
       self
     end
@@ -47,7 +67,7 @@ module Canopus
       anchors = []
       subscriptions = {}
       replacements.each do |source, target|
-        subscriptions[target] = target.on_edit { refresh unless @syncing } unless source.equal?(target)
+        subscriptions[target] = target.on_edit { source_edited } unless source.equal?(target)
       end
       @excerpts.each do |excerpt|
         target = replacements[excerpt.buffer]
@@ -111,13 +131,15 @@ module Canopus
       @syncing = true
       applied = []
       begin
-        grouped.each do |buffer, edits|
-          begin
-            buffer.edit(edits, kind: :multi_buffer)
-          ensure
-            # A source may mutate and then raise. Conversely a pre-commit
-            # failure must never undo an unrelated previous source edit.
-            applied << buffer unless buffer.rope.equal?(before.fetch(buffer))
+        MultiBuffer.coalesce_refreshes do
+          grouped.each do |buffer, edits|
+            begin
+              buffer.edit(edits, kind: :multi_buffer)
+            ensure
+              # A source may mutate and then raise. Conversely a pre-commit
+              # failure must never undo an unrelated previous source edit.
+              applied << buffer unless buffer.rope.equal?(before.fetch(buffer))
+            end
           end
         end
         result = super(changes, **options)
@@ -150,7 +172,7 @@ module Canopus
       return false unless group
       raise Error, "source changed since this excerpt edit" unless group.last.all? { |buffer, snapshot| buffer.rope.equal?(snapshot) }
       @syncing = true
-      group.last.keys.reverse_each(&:undo)
+      MultiBuffer.coalesce_refreshes { group.last.keys.reverse_each(&:undo) }
       super
       @multi_redo << @multi_undo.pop
       position_excerpts(group.last)
@@ -164,7 +186,7 @@ module Canopus
       return false unless group
       raise Error, "source changed since this excerpt edit" unless group.first.all? { |buffer, snapshot| buffer.rope.equal?(snapshot) }
       @syncing = true
-      group.first.keys.each(&:redo)
+      MultiBuffer.coalesce_refreshes { group.first.keys.each(&:redo) }
       super
       @multi_undo << @multi_redo.pop
       position_excerpts(group.first)
@@ -186,6 +208,10 @@ module Canopus
     end
 
     private
+    def source_edited
+      refresh unless @syncing || MultiBuffer.defer_refresh(self)
+    end
+
     # Validate grouped, sorted intervals once. Repeated add_excerpt overlap
     # scans made a 10,000-excerpt constructor quadratic in excerpt count.
     def validate_excerpt_ranges(excerpts)

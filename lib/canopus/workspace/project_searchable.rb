@@ -14,13 +14,12 @@ module Canopus
 
     # Capture immutable open-buffer snapshots on the foreground. File IO,
     # scanning and the complete private result Editor are prepared off-thread.
-    def search_project(query, regexp: false, case_sensitive: true, whole_word: false, async: true)
+    # With +replacement+, the results open with every match replaced and unsaved.
+    def search_project(query, regexp: false, case_sensitive: true, whole_word: false, replacement: nil, async: true)
       raise Error, "Workspace closed" if @closed
-      raise Error, "Search query cannot be empty" if query.empty?
-      expression = regexp ? query : Regexp.escape(query)
-      expression = "\\b(?:#{expression})\\b" if whole_word
-      pattern = Regexp.new(expression, case_sensitive ? 0 : Regexp::IGNORECASE, timeout: 0.25)
+      pattern = project_search_pattern(query, regexp: regexp, case_sensitive: case_sensitive, whole_word: whole_word)
       cancel_project_search
+      @search_replacement = replacement && [@search_generation, replacement].freeze
       @message = "Searching project…" if async
       prepare_project_search(pattern, @search_generation, search_sources, settings: search_editor_settings, async: async)
     end
@@ -48,6 +47,13 @@ module Canopus
     end
 
     private
+
+    def project_search_pattern(query, regexp: false, case_sensitive: true, whole_word: false)
+      raise Error, "Search query cannot be empty" if query.empty?
+      expression = regexp ? query : Regexp.escape(query)
+      expression = "\\b(?:#{expression})\\b" if whole_word
+      Regexp.new(expression, case_sensitive ? 0 : Regexp::IGNORECASE, timeout: 0.25)
+    end
 
     def search_sources
       @buffers.values.each_with_object({}) do |buffer, sources|
@@ -277,6 +283,11 @@ module Canopus
       @message = "#{prepared.count} matches — edit excerpts, then Save to save source files"
       @window&.request_frame
       prepared = nil
+      if @search_replacement&.first == generation
+        replaced = replace_in_buffer(pattern, @search_replacement.last)
+        files = projection.excerpts.map(&:buffer).uniq.count(&:dirty?)
+        @message = "#{replaced} replacements in #{files} files (unsaved) — review, then Save to save source files"
+      end
       projection
     ensure
       prepared&.close

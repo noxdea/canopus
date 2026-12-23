@@ -30,6 +30,7 @@ module Canopus
       "language.shrink_selection" => {"alt-down" => ""}.freeze,
       "search.project" => {"cmd-shift-f" => "", "ctrl-shift-f" => ""}.freeze,
       "search.replace" => {"cmd-alt-f" => "", "ctrl-h" => ""}.freeze,
+      "search.replace_project" => {"cmd-shift-h" => "", "ctrl-shift-h" => ""}.freeze,
       "edit.toggle_comment" => {"cmd-/" => "", "ctrl-/" => ""}.freeze,
       "view.project" => {"cmd-b" => "", "ctrl-b" => ""}.freeze,
       "view.terminal" => {"ctrl-`" => ""}.freeze,

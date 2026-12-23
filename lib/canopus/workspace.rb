@@ -763,7 +763,7 @@ module Canopus
         @palette[:command_context] = context || @active_command_context || command_context
         @palette[:command_ids] = command_ids if command_ids
       end
-      if [:search, :replace_query, :project_search].include?(kind)
+      if [:search, :replace_query, :project_search, :project_replace].include?(kind)
         @palette[:search_options] = {regexp: false, case_sensitive: true, whole_word: false, selection_only: false}
         @palette[:selection] = editor.primary.range unless editor.primary.empty?
         @palette[:editor], @palette[:version] = editor, editor.buffer.version
@@ -1041,7 +1041,13 @@ module Canopus
         pattern, options = search_query(query, search_state.merge(search_options: {regexp: true}))
         @message = "#{editor.select_matches(pattern, **options).length} matches"
       elsif kind == :project_search
-        search_project(query, **search_state.fetch(:search_options, {}).reject { |key, _| key == :selection_only })
+        search_project(query, **search_state.fetch(:search_options, {}).except(:selection_only))
+      elsif kind == :project_replace
+        options = search_state.fetch(:search_options, {}).except(:selection_only)
+        project_search_pattern(query, **options) # Validate before accepting replacement text.
+        self.palette = {kind: :project_replace_value, query: +"", pattern: query, index: 0, matches: [], search_options: options}
+      elsif kind == :project_replace_value
+        search_project(pattern, replacement: query, **search_state.fetch(:search_options))
       elsif kind == :replace_query
         search_query(query, search_state) # Validate before accepting replacement text.
         self.palette = {kind: :replace_value, query: +"", pattern: query, index: 0, matches: [], **search_state}
@@ -1305,6 +1311,7 @@ module Canopus
       register_action("editor.go_to_line", description: "Go to Line", condition: "Editor") { palette_open(:go_to_line) }
       register_action("search.project") { @panels.fetch("search").build.call }
       register_action("search.replace") { palette_open(:replace_query) }
+      register_action("search.replace_project", description: "Replace in Project") { palette_open(:project_replace) }
       register_action("settings.open") { open_settings }
       register_action("settings.complete") { settings_completions }
       register_action("settings.gui", description: "Settings GUI") { settings_gui }

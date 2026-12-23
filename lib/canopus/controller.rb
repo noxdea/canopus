@@ -438,7 +438,7 @@ module Canopus
     def palette_key(stroke)
       palette = @workspace.palette
       if palette[:search_options] && (option = {"ctrl-alt-r" => :regexp, "ctrl-alt-c" => :case_sensitive, "ctrl-alt-w" => :whole_word, "ctrl-alt-s" => :selection_only}[stroke])
-        return if option == :selection_only && palette[:kind] == :project_search
+        return if option == :selection_only && palette[:kind].start_with?("project_")
         palette[:search_options][option] = !palette[:search_options][option]
         return
       end

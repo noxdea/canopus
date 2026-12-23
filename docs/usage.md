@@ -95,6 +95,14 @@ as excerpts from matching files. You can edit the
 excerpts directly; **Save writes the changed source files**. Review those edits
 before saving. Project search follows Git and project ignore rules.
 
+To replace in the project, press **Cmd-Shift-H** or **Ctrl-Shift-H**. Enter the
+search text and press Enter, then enter the replacement and press Enter again.
+The results open with every match already replaced, but no file is written.
+Review the excerpts and correct any you do not want, then save to write the
+changed files. Undo restores every file at once. With regular expressions on,
+the replacement can use captures such as `\1`. A search stops at 10,000 matches;
+save and run it again to continue.
+
 ## Navigate code
 
 | Action | Shortcut / command |
