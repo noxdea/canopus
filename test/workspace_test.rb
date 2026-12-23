@@ -400,6 +400,21 @@ class WorkspaceTest < Minitest::Test
     assert_operator @workspace.editor.primary.head, :<, 10
   end
 
+  def test_multiple_clicks_select_the_word_or_line_under_the_pointer
+    type("bar foo baz\nlast line")
+    @controller.tick
+    box = @controller.view.editor_bounds.fetch(@workspace.editor)
+    click = lambda do |offset, count|
+      @controller.view.stub(:offset_at, offset) do
+        (1..count).each { |number| @controller.input(Zaniah::Input::MouseDown.new(Zaniah::Point.new(box.x + 70, box.y + 10), :left, [], number)) }
+      end
+      @workspace.editor.primary.range
+    end
+    [4, 5, 7].each { |offset| assert_equal 4...7, click.call(offset, 2) }
+    assert_equal 0...12, click.call(5, 3)
+    assert_equal 12...21, click.call(16, 3)
+  end
+
   def test_close_requires_explicit_discard_and_vim_routes_text_once
     @workspace.settings.merge!("vim_mode" => true)
     key("i")

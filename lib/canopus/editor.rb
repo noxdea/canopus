@@ -199,22 +199,56 @@ module Canopus
       matches
     end
     def select_next_occurrence(all: false)
-      needle = @buffer.rope.byteslice(primary.range).to_s
-      if needle.empty?
-        left, right = word(primary.head, -1), word(primary.head, 1)
-        select(left, right)
-        needle = @buffer.rope.byteslice(primary.range).to_s
+      if primary.empty?
+        range = word_range(primary.head)
+        select(range.begin, range.end)
       end
+      needle = @buffer.rope.byteslice(primary.range).to_s.b
       return if needle.empty?
       text = @buffer.text.b
       cursor, matches = 0, []
-      while (found = text.index(needle.b, cursor))
+      while (found = text.index(needle, cursor))
         matches << (found...(found + needle.bytesize))
         cursor = found + needle.bytesize
       end
-      matches.reject! { |range| @selections.any? { |s| s.start == range.begin && s.end == range.end } }
-      matches = [(matches.find { |range| range.begin >= primary.end } || matches.first)].compact unless all
-      matches.each { |range| select(range.begin, range.end, add: true) }
+      selected = @selections.reject(&:empty?)
+      matches.reject! do |range|
+        overlap = selected.bsearch { |selection| selection.end > range.begin }
+        overlap && overlap.start < range.end
+      end
+      matches = [matches.find { |range| range.begin >= primary.end } || matches.first].compact unless all
+      added = matches.map do |range|
+        selection = Selection.new(@next_selection, range.begin, range.end, nil)
+        @next_selection += 1
+        selection
+      end
+      # Neighbouring occurrences stay separate selections, so each is replaced.
+      set_selections(merged_selections([*@selections, *added], touching: false), merge: false)
+      reveal_cursor(added.last.head) unless all || added.empty?
+    end
+
+    # The word around an offset, or the run of spaces or symbols when no word
+    # touches it. Never crosses a line.
+    def word_range(offset)
+      rope = @buffer.rope
+      row = rope.point_at(offset).row
+      local = offset - rope.line_start(row)
+      line, base = rope.respond_to?(:lazy?) ? rope.line_window(row, from: [local - 8192, 0].max) : [@buffer.line(row), 0]
+      before, after = line.byteslice(0, local - base), line.byteslice(local - base..)
+      nearest = after[0] || before[-1]
+      boundary = if before.match?(/[[:word:]]\z/) || after.match?(/\A[[:word:]]/) then /[^[:word:]]/
+      elsif nearest&.match?(/[[:space:]]/) then /[^[:space:]]/
+      else /[[:word:][:space:]]/
+      end
+      left = before[((before.rindex(boundary) || -1) + 1)..]
+      right = after[0...(after.index(boundary) || after.length)]
+      (offset - left.bytesize)...(offset + right.bytesize)
+    end
+
+    def line_range(offset)
+      rope = @buffer.rope
+      row = rope.point_at(offset).row
+      rope.line_start(row)...(row + 1 < rope.line_count ? rope.line_start(row + 1) : rope.bytesize)
     end
 
     def rectangle(first, last)
@@ -291,11 +325,12 @@ module Canopus
       end
     end
     def duplicate_lines
-      rows = selected_rows
-      changes = rows.map do |row|
-        ending = row + 1 < @buffer.line_count ? @buffer.rope.line_start(row + 1) : @buffer.rope.bytesize
-        value = @buffer.line(row) + @buffer.line_ending
-        value = @buffer.line_ending + @buffer.line(row) if row == @buffer.line_count - 1
+      rope = @buffer.rope
+      changes = selected_rows.slice_when { |row, following| following != row + 1 }.map do |rows|
+        first, last = rope.line_start(rows.first), rows.last + 1
+        ending = last < rope.line_count ? rope.line_start(last) : rope.bytesize
+        value = rope.byteslice(first...ending).to_s
+        value = @buffer.line_ending + value if last == rope.line_count
         [ending...ending, value]
       end
       edit(changes, kind: :duplicate)
@@ -410,8 +445,8 @@ module Canopus
       @scroll_x = [@scroll_x + dx, 0].max
       @scroll_y = (@scroll_y + dy).clamp(0, [@display_map.row_count - @viewport_rows, 0].max)
     end
-    def reveal_cursor
-      row = @display_map.to_display(primary.head).row
+    def reveal_cursor(offset = primary.head)
+      row = @display_map.to_display(offset).row
       @scroll_y = row if row < @scroll_y
       @scroll_y = row - @viewport_rows + 1 if row >= @scroll_y + @viewport_rows
       @scroll_y = [@scroll_y, 0].max

@@ -6,6 +6,8 @@
 - Restore a session or a crash-recovery snapshot when a file it mentions has shrunk, changed, or can no longer be opened; previously any such file discarded every tab and unsaved draft.
 - Create new files with the permissions set by the umask instead of `0600`.
 - Report an error when asked to open a directory instead of showing an empty buffer.
+- Select exactly the word under the cursor when adding its next occurrence or double-clicking, select the last line on triple-click, keep adjacent occurrences as separate selections, and scroll to a newly added occurrence.
+- Duplicate a multi-line selection as one block instead of repeating each line in place.
 
 ## 0.6.2 — 2026-09-23
 

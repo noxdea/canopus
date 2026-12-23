@@ -38,6 +38,60 @@ class MultiCursorExpansionTest < Minitest::Test
     editor&.dispose
   end
 
+  def test_next_occurrence_starts_from_the_word_at_the_cursor
+    [[1, 0...3], [3, 0...3], [4, 4...7]].each do |cursor, word|
+      editor = Canopus::Editor.new(Canopus::Buffer.new("foo bar foo,foo bar"))
+      editor.select(cursor)
+      editor.select_next_occurrence
+      assert_equal word, editor.selections.first.range
+      assert_equal 2, editor.selections.length
+      editor.dispose
+    end
+    editor = Canopus::Editor.new(Canopus::Buffer.new("  日本語 == x"))
+    assert_equal [0...2, 2...11, 2...11, 12...14, 14...15, 15...16], [0, 2, 11, 12, 14, 16].map { |offset| editor.word_range(offset) }
+  ensure
+    editor&.dispose
+  end
+
+  def test_adjacent_occurrences_stay_separate
+    editor = Canopus::Editor.new(Canopus::Buffer.new("aaaa"))
+    editor.select(0, 1)
+    editor.select_next_occurrence
+    assert_equal [0...1, 1...2], editor.selections.map(&:range)
+    editor.select_next_occurrence(all: true)
+    assert_equal 4, editor.selections.length
+    editor.insert_text("bc")
+    assert_equal "bcbcbcbc", editor.buffer.text
+    editor.select(1, 3)
+    editor.select_next_occurrence(all: true)
+    assert_equal [1...3, 3...5, 5...7], editor.selections.map(&:range)
+  ensure
+    editor&.dispose
+  end
+
+  def test_next_occurrence_scrolls_to_the_added_selection
+    editor = Canopus::Editor.new(Canopus::Buffer.new("needle\n" + "line\n" * 100 + "needle\n"))
+    editor.viewport_rows = 10
+    editor.select(0, 6)
+    editor.select_next_occurrence
+    assert_equal 92, editor.scroll_y
+  ensure
+    editor&.dispose
+  end
+
+  def test_duplicate_copies_each_block_of_lines_together
+    editor = Canopus::Editor.new(Canopus::Buffer.new("a\r\nb\nc\nd"))
+    editor.select(0, 4)
+    editor.duplicate_lines
+    assert_equal "a\r\nb\na\r\nb\nc\nd", editor.buffer.text
+    editor.undo
+    editor.select(0).select(7, add: true)
+    editor.duplicate_lines
+    assert_equal "a\r\na\r\nb\nc\nd\r\nd", editor.buffer.text
+  ensure
+    editor&.dispose
+  end
+
   def test_regex_failures_leave_selections_unchanged
     editor = Canopus::Editor.new(Canopus::Buffer.new("aaaa"))
     editor.select(1, 3)

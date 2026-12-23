@@ -600,13 +600,11 @@ module Canopus
         position = @view.offset_at(editor, event.position)
         modifiers = event.modifiers.map(&:to_s)
         anchor = modifiers.include?("shift") ? editor.primary.anchor : position
-        editor.select(anchor, position, add: modifiers.include?("alt"))
-        if event.click_count == 2
-          editor.move(:word_left)
-          editor.move(:word_right, extend: true)
-        elsif event.click_count >= 3
-          editor.move(:line_start)
-          editor.move(:down, extend: true)
+        if anchor == position && event.click_count > 1
+          range = event.click_count == 2 ? editor.word_range(position) : editor.line_range(position)
+          editor.select(range.begin, range.end, add: modifiers.include?("alt"))
+        else
+          editor.select(anchor, position, add: modifiers.include?("alt"))
         end
         rectangle = modifiers.include?("alt") && event.click_count == 1
         @drag = [editor, rectangle ? anchor : editor.primary.anchor, event.position, rectangle]

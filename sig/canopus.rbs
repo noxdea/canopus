@@ -225,6 +225,8 @@ module Canopus
     def select_all: () -> self
     def select_matches: (String | Regexp pattern, ?case_sensitive: bool, ?whole_word: bool, ?range: Range[Integer]?) -> Array[Range[Integer]]
     def select_next_occurrence: (?all: bool) -> untyped
+    def word_range: (Integer offset) -> Range[Integer]
+    def line_range: (Integer offset) -> Range[Integer]
     def rectangle: (DisplayPoint first, DisplayPoint last) -> void
     def add_cursor: (:up | :down direction) -> Array[Selection]?
     def add_cursors_to_selected_lines: (:start | :end edge) -> Array[Selection]
@@ -236,7 +238,7 @@ module Canopus
     def replace_all: (String | Regexp pattern, String replacement, ?case_sensitive: bool, ?whole_word: bool, ?range: Range[Integer]?) -> untyped
     def replacement_edits: (String | Regexp pattern, String replacement, ?case_sensitive: bool, ?whole_word: bool, ?range: Range[Integer]?) -> Array[[Range[Integer], String]]
     def scroll: (?dx: Numeric, ?dy: Numeric) -> Numeric
-    def reveal_cursor: () -> Numeric
+    def reveal_cursor: (?Integer offset) -> Numeric
   end
 
   module Language
