@@ -114,7 +114,7 @@ class GitStagingTest < Minitest::Test
     submodule, = create_submodule
     File.rename(File.join(submodule, ".git"), File.join(submodule, ".git-disabled"))
 
-    @workspace.show_scm_diff(scm_change(:unstaged, "vendor/dependency"))
+    @workspace.show_scm_diff({path: "vendor/dependency", kind: :unstaged, code: " M"})
     assert_includes @workspace.editor.buffer.text, "+Submodule is not initialized"
     index_before = File.binread(File.join(@root, ".git", "index"))
 
