@@ -314,6 +314,12 @@ class WorkspaceTest < Minitest::Test
     assert_same current, @workspace.editor
   end
 
+  def test_opening_a_directory_is_an_error
+    error = assert_raises(Canopus::Error) { @workspace.open(@directory) }
+    assert_match(/is a directory/, error.message)
+    assert_equal 1, @workspace.buffers.length
+  end
+
   def test_file_aliases_share_a_buffer_and_disconnected_lsp_does_not_prevent_close
     path = File.join(@directory, "real.rb")
     File.write(path, "original")

@@ -219,6 +219,7 @@ module Canopus
       absolute = canonical_path(path)
       buffer = @buffers[absolute]
       unless buffer
+        raise Error, "#{path} is a directory" if File.directory?(absolute)
         buffer = File.file?(absolute) ? Buffer.open(absolute) : Buffer.new("", path: absolute)
         @buffers[absolute] = buffer
         mark_persistent_undo_path(buffer, path)
