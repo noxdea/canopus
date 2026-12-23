@@ -24,6 +24,11 @@ module Canopus
       @cursor_visible = visible
       true
     end
+    # Painting places panels and overlays, so the ones from the last frame must not be laid out again.
+    def request_layout(cx)
+      @children.clear
+      super
+    end
     def paint(bounds, _state, _prepaint, cx)
       @cx, @theme, @scene = cx, @workspace.theme, cx.scene
       @children.clear
@@ -210,7 +215,7 @@ module Canopus
           @panel_cache.clear if @panel_cache.length > 50
           element = @panel_cache[key] ||= definition.build.call
         end
-        element = Zaniah::Text.new(ui_text(element), color: @theme[:foreground]) unless element.is_a?(Zaniah::Element)
+        element = Zaniah::Text.new(ui_text(element), color: @theme[:foreground]) unless element.respond_to?(:request_layout)
         panel = Zaniah::Div.new.w(area.width).h([area.height - 34, 0].max)
           .test_id("syrma:panel:#{instrumentation_component(definition.id)}").child(element)
         @scene.clip(area) do

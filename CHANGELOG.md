@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add Replace in Project (Cmd-Shift-H or Ctrl-Shift-H): matches are replaced in the search results as unsaved edits to review before saving.
+- Show the contents of the Debug, Debug Console, Problems, Tests, and Hierarchy panels, which displayed an object description instead, draw the Source Control tree in place, and stop redrawing continuously while a panel is open.
 - Update other open search results once per replacement instead of once per changed file.
 - Add Find Next and Find Previous (F3 and Shift-F3, or Cmd-G and Cmd-Shift-G on macOS) and Go to Line (Ctrl-G).
 - Copy or cut the whole line when nothing is selected, instead of clearing the clipboard, and paste text from several selections one piece per cursor.
