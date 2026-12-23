@@ -83,7 +83,7 @@ class WorkspaceResourceEditTest < Minitest::Test
 
   def test_invalid_later_text_has_no_filesystem_or_registry_side_effects
     before = @workspace.buffers.dup
-    assert_raises(RangeError) { apply(create("first.rb"), text("first.rb", "wrong", row: 50)) }
+    assert_raises(Sadr::Error) { apply(create("first.rb"), text("first.rb", "wrong", row: -1)) }
     refute File.exist?(path("first.rb"))
     refute File.exist?(path(".canopus"))
     assert_equal before, @workspace.buffers

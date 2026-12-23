@@ -62,9 +62,9 @@ class LanguageTest < Minitest::Test
       first = workspace.open(paths.first).buffer
       second = workspace.open(paths.last).buffer
       changes = paths.to_h do |path|
-        [Sadr::Protocol.uri(path), [{"range" => {"start" => {"line" => 0, "character" => 0}, "end" => {"line" => path == paths.first ? 0 : 500, "character" => 5}}, "newText" => "new"}]]
+        [Sadr::Protocol.uri(path), [{"range" => {"start" => {"line" => 0, "character" => 0}, "end" => {"line" => path == paths.first ? 0 : -1, "character" => 5}}, "newText" => "new"}]]
       end
-      assert_raises(RangeError) { workspace.apply_workspace_edit({"changes" => changes}) }
+      assert_raises(Sadr::Error) { workspace.apply_workspace_edit({"changes" => changes}) }
       assert_equal "hello", first.text
       assert_equal "hello", second.text
       changes.values.last.first["range"]["end"]["line"] = 0

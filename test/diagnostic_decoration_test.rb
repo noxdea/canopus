@@ -103,7 +103,7 @@ class DiagnosticDecorationTest < Minitest::Test
   end
 
   def test_invalid_server_positions_are_ignored
-    publish([diagnostic("outside", severity: 1, row: 99), diagnostic("valid", severity: 1)])
+    publish([diagnostic("splits a surrogate pair", severity: 1, first: 2, last: 3), diagnostic("valid", severity: 1)])
     assert_equal 1, items.count { |item| item.kind == :highlight }
   end
 

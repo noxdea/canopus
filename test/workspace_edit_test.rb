@@ -57,8 +57,8 @@ class WorkspaceEditTest < Minitest::Test
     second = File.join(@directory, "b.rb")
     File.write(second, "original")
     original_registry = @workspace.buffers.dup
-    assert_raises(RangeError) do
-      apply(change(0, 0, 1, "new", path: second), change(50, 0, 1, "invalid"))
+    assert_raises(Sadr::Error) do
+      apply(change(0, 0, 1, "new", path: second), change(-1, 0, 1, "invalid"))
     end
     assert_equal original_registry, @workspace.buffers
     assert_equal "ab\ncd", @editor.buffer.text

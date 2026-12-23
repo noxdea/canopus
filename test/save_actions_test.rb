@@ -152,8 +152,8 @@ class SaveActionsTest < Minitest::Test
 
     @settings.merge!("format_on_save_timeout" => 2_000)
     @client = FakeClient.new
-    @client.formatting_result = [{"range" => {"start" => {"line" => 99, "character" => 0},
-      "end" => {"line" => 99, "character" => 0}}, "newText" => "invalid"}]
+    @client.formatting_result = [{"range" => {"start" => {"line" => -1, "character" => 0},
+      "end" => {"line" => -1, "character" => 0}}, "newText" => "invalid"}]
     save
     assert_equal "local value\n", File.read(@path)
     assert_match(/Save actions failed/, @workspace.notifications.last.fetch(:text))
