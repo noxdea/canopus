@@ -407,15 +407,33 @@ module Canopus
     end
     def clipboard(operation)
       editor = @workspace.editor
-      if operation == "v"
-        value = @window.respond_to?(:clipboard) ? @window.clipboard : @clipboard
-        editor.insert_text(value.to_s, auto_indent: false, pair: false)
+      return paste(editor, (@window.respond_to?(:clipboard) ? @window.clipboard : @clipboard).to_s) if operation == "v"
+      # Without a selection, copy and cut act on whole lines.
+      lines = editor.selections.all?(&:empty?)
+      ranges = lines ? editor.selections.map { |selection| editor.line_range(selection.head) }.uniq : editor.selections.map(&:range)
+      parts = ranges.map { |range| editor.buffer.rope.byteslice(range).to_s }
+      parts.map! { |part| part.sub(/(?:\r\n|[\r\n\u2028\u2029])\z/, "") } if lines
+      @copied = {parts: parts, lines: lines, value: lines ? parts.map { |part| part + editor.buffer.line_ending }.join : parts.join("\n")}
+      @clipboard = @copied[:value]
+      @window.clipboard = @clipboard if @window.respond_to?(:clipboard=)
+      return unless operation == "x"
+      lines ? editor.edit(ranges.map { |range| [range, ""] }, kind: :cut) : editor.replace_selections("", kind: :cut)
+    end
+    def paste(editor, value)
+      convert = ->(text) { text.gsub(/\r\n?|\n/) { editor.buffer.line_ending } }
+      value = convert.call(value)
+      copied = @copied if @copied && convert.call(@copied[:value]) == value
+      if copied && copied[:parts].length > 1 && copied[:parts].length == editor.selections.length
+        editor.replace_selections(copied[:parts].map(&convert), kind: :paste)
+      elsif copied&.fetch(:lines) && editor.selections.length == 1 && editor.primary.empty?
+        before, head = editor.selections, editor.primary.head
+        editor.select(editor.line_range(head).begin)
+        editor.replace_selections(value, kind: :paste, before_selections: before)
+        editor.select(head + value.bytesize)
       else
-        value = editor.selections.map { |selection| editor.buffer.rope.byteslice(selection.range).to_s }.join("\n")
-        @clipboard = value
-        @window.clipboard = value if @window.respond_to?(:clipboard=)
-        editor.replace_selections("", kind: :cut) if operation == "x"
+        editor.insert_text(value, auto_indent: false, pair: false)
       end
+      editor.reveal_cursor
     end
     def palette_key(stroke)
       palette = @workspace.palette

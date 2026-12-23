@@ -219,6 +219,42 @@ class WorkspaceTest < Minitest::Test
     assert_equal 16, @workspace.editor.primary.head
   end
 
+  def test_copy_and_cut_use_whole_lines_without_a_selection
+    type("one\ntwo\nthree")
+    editor = @workspace.editor
+    editor.select(5)
+    key("cmd-c")
+    key("cmd-v")
+    assert_equal ["one\ntwo\ntwo\nthree", 9], [editor.buffer.text, editor.primary.head]
+    key("cmd-z")
+    assert_equal ["one\ntwo\nthree", 5], [editor.buffer.text, editor.primary.head]
+    editor.select(10)
+    key("cmd-x")
+    assert_equal "one\ntwo\n", editor.buffer.text
+    editor.select(0, 3)
+    key("cmd-v")
+    assert_equal "three\n\ntwo\n", editor.buffer.text
+  end
+
+  def test_paste_gives_each_cursor_its_own_copy_and_keeps_line_endings
+    path = File.join(@directory, "crlf.txt")
+    File.binwrite(path, "a b\r\nc d\r\n")
+    editor = @workspace.open(path)
+    editor.select(0, 1).select(5, 6, add: true)
+    key("cmd-c")
+    editor.select(3).select(8, add: true)
+    key("cmd-v")
+    assert_equal "a ba\r\nc dc\r\n", editor.buffer.text
+    editor.select(0)
+    key("cmd-v")
+    assert_equal "a\r\nca ba\r\nc dc\r\n", editor.buffer.text
+    @window.singleton_class.attr_accessor :clipboard
+    @window.clipboard = "x\ny\rz\r\n"
+    editor.select(0)
+    key("cmd-v")
+    assert_equal "x\r\ny\r\nz\r\na\r\nca ba\r\nc dc\r\n", editor.buffer.text
+  end
+
   def test_split_shares_buffer_and_transforms_other_cursor
     type("hello")
     first = @workspace.editor

@@ -38,6 +38,11 @@ Select text by dragging or using Shift with cursor keys. Cut, copy, and paste
 use the usual platform shortcuts. Undo uses **Cmd-Z** or **Ctrl-Z**; redo uses
 **Cmd-Shift-Z** or **Ctrl-Shift-Z**.
 
+Without a selection, copy and cut take the whole line, and paste inserts it above
+the current line. Text copied from several selections is pasted one piece per
+cursor when the number of cursors matches. Pasted line breaks follow the
+document's line endings.
+
 To change repeated text:
 
 1. Select a word or text fragment.
