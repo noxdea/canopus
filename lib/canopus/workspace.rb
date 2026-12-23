@@ -738,7 +738,7 @@ module Canopus
       end
     end
     def command_context(terminal: false, task_output: false)
-      {"Terminal" => terminal, "TaskOutput" => task_output, "Editor" => !!editor,
+      {"Terminal" => terminal, "TaskOutput" => task_output, "Editor" => !!editor, "Debugging" => !!debug_session,
        "vim_mode" => @settings["vim_mode"] && editor ? vim.mode.to_s : false}
     end
     def call(name, *args, context: nil)
@@ -1223,6 +1223,13 @@ module Canopus
       register_action("debug.buffer_refs") { self.message = buffer_refs(editor.buffer).map { |kind, id| "#{kind}:#{id}" }.join(", ") }
       register_action("debug.start", description: "Start Debugging") { start_debugging }
       register_action("debug.stop", description: "Stop Debugging") { stop_debugging }
+      {continue: "Continue", step_over: "Step Over", step_in: "Step Into", step_out: "Step Out"}.each do |action, title|
+        register_action("debug.#{action}", description: title, condition: "Debugging") { resume_debugging(action) }
+      end
+      register_action("debug.pause", description: "Pause", condition: "Debugging") { pause_debugging }
+      register_action("debug.toggle_breakpoint", description: "Toggle Breakpoint", condition: "Editor") do
+        toggle_breakpoint(editor, editor.buffer.rope.point_at(editor.primary.head).row)
+      end
       register_action("debug.watch.add", description: "Add Debug Watch") { show_debug_watch_add }
       register_action("debug.watch.remove", description: "Remove Debug Watch") { show_debug_watch_remove }
       register_action("debug.console.evaluate", description: "Evaluate in Debug Console") { show_debug_console }

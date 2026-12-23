@@ -93,11 +93,37 @@ completes configuration and waits for the launch or attach response. Only one
 session is active per workspace. `debug.stop` closes the protocol session and
 its adapter process.
 
+| Command | Key |
+| --- | --- |
+| `debug.start`, or `debug.continue` during a session | F5 |
+| `debug.stop` | Shift-F5 |
+| `debug.pause` | F6 |
+| `debug.toggle_breakpoint` on the cursor line | F9 |
+| `debug.step_over` | F10 |
+| `debug.step_in` / `debug.step_out` | F11 / Shift-F11 |
+
+Breakpoints that you add, change, or remove during a session take effect
+immediately.
+
 The Ruby TCP adapter example above supports launch configurations and is started
 without a shell. Canopus assigns
 it a loopback port, passes the resolved `program` and `args` to rdbg, and then
-connects with Megrez. TCP attach is not supported; stdio adapters may implement
-attach through their launch configuration. On a stop event, the first stack frame is opened only if
+connects with Megrez.
+
+To debug a Ruby process that is already running, start it with
+`rdbg --open --port 12345 app.rb` and use an attach configuration:
+
+```jsonc
+{"name": "Attach", "type": "ruby", "request": "attach", "port": 12345}
+```
+
+DAP over TCP is neither encrypted nor authenticated, so `host` accepts only
+`127.0.0.1` (the default), another loopback address, or `localhost`. To reach
+another machine, forward its port, for example with `ssh -L`. `debug.stop`
+detaches from an attached process and leaves it running. Stdio adapters may
+implement attach through their launch configuration.
+
+On a stop event, the first stack frame is opened only if
 its canonical source path remains inside the workspace, and its line is
 highlighted. Continued and terminated events clear that highlight. Adapter
 startup and protocol failures are delivered through editor notifications.

@@ -139,7 +139,7 @@ module Canopus
 
       def toggle_breakpoint(current, row)
         return unless breakpoint_row?(current, row)
-        @breakpoints.toggle(current.buffer.path, row + 1)
+        @breakpoints.toggle(current.buffer.path, row + 1).tap { update_debug_breakpoints(current.buffer.path) }
       end
 
       def show_breakpoint_menu(current, row)
@@ -172,8 +172,10 @@ module Canopus
           entry = breakpoint_entry(state)
           options = {@palette.fetch(:field) => value}
           self.palette = nil
-          return entry ? @breakpoints.update(state[:path], state[:line], **options) :
+          changed = entry ? @breakpoints.update(state[:path], state[:line], **options) :
             @breakpoints.add(state[:path], state[:line], **options)
+          update_debug_breakpoints(state[:path])
+          return changed
         end
 
         action = @palette.fetch(:actions).fetch(@palette[:index])
@@ -181,14 +183,14 @@ module Canopus
         case action
         when :add
           self.palette = nil
-          @breakpoints.add(state[:path], state[:line])
+          @breakpoints.add(state[:path], state[:line]).tap { update_debug_breakpoints(state[:path]) }
         when :remove
           self.palette = nil
-          @breakpoints.remove(state[:path], state[:line])
+          @breakpoints.remove(state[:path], state[:line]).tap { update_debug_breakpoints(state[:path]) }
         when :enabled
           raise Error, "breakpoint does not exist" unless entry
           self.palette = nil
-          @breakpoints.update(state[:path], state[:line], enabled: !entry.enabled)
+          @breakpoints.update(state[:path], state[:line], enabled: !entry.enabled).tap { update_debug_breakpoints(state[:path]) }
         else
           value = entry&.public_send(action)
           self.palette = {kind: :breakpoint_edit, query: +(value || ""), index: 0, matches: [],
@@ -243,6 +245,9 @@ module Canopus
         session
       end
 
+      def resume_debugging(action) = active_debug_session.resume(action)
+      def pause_debugging = active_debug_session.pause
+
       def stop_debugging
         session, thread = @debug_session, @debug_thread
         @debug_generation += 1
@@ -272,6 +277,10 @@ module Canopus
       end
 
       private
+
+      def active_debug_session = @debug_session || raise(Error, "No debug session is running")
+
+      def update_debug_breakpoints(path) = @debug_session&.update_breakpoints(path)
 
       def build_debug_session(configuration:, adapter:)
         Debug::Session.new(root: @root, configuration: configuration, adapter: adapter,
@@ -318,6 +327,8 @@ module Canopus
 
       def handle_debug_stop(session, generation, frame)
         return unless current_debug_session?(session, generation)
+        # A process that waits for a debugger at load has not entered a frame yet.
+        return notify("Debugger attached before the program started; continue to run it") unless frame
 
         @debug_panel.stopped(session, frame)
         @debug_console.stopped(session, frame)

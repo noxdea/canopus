@@ -174,15 +174,177 @@ class DebugSessionTest < Minitest::Test
     session&.close
   end
 
-  def test_rdbg_tcp_attach_is_rejected_before_spawning
-    config = configuration("Attach").merge("request" => "attach")
-    session = Canopus::Debug::Session.new(root: @root, configuration: config,
-      adapter: {"command" => ["rdbg", "--open"], "transport" => "tcp"},
-      breakpoints: Struct.new(:entries).new([]), timeout: 2)
+  def test_tcp_attach_accepts_only_a_loopback_host_and_a_valid_port
+    {{} => /port between/, {"port" => 0} => /port between/, {"port" => 65_536} => /port between/,
+     {"port" => 1, "host" => "example.com"} => /only connects to this machine/,
+     {"port" => 1, "host" => "127.0.0.1\nexample.com"} => /only connects to this machine/,
+     {"port" => 1, "host" => "0.0.0.0"} => /only connects to this machine/}.each do |options, message|
+      session = attach_session(options)
+      error = assert_raises(Canopus::Error) { session.start }
+      assert_match message, error.message
+    ensure
+      session&.close
+    end
+  end
 
-    error = assert_raises(Canopus::Error) { session.start }
+  def test_tcp_attach_connects_without_spawning_and_detaches_without_terminating
+    adapter = Megrez::Testing::FakeAdapter.new
+    server = TCPServer.new("127.0.0.1", 0)
+    thread = Thread.new do
+      socket = server.accept
+      adapter.serve(socket, socket)
+    rescue IOError, SystemCallError
+      nil
+    end
+    session = attach_session("port" => server.addr[1])
+    stopped = Queue.new
+    session.on(:stopped) { |frame| stopped << frame }
+    session.start
+    wait_until { !stopped.empty? }
+    session.close
+    thread.join(3)
 
-    assert_match(/only support launch/, error.message)
+    attach = adapter.messages.find { |message| message["command"] == "attach" }
+    refute attach["arguments"].key?("port")
+    assert attach["arguments"]["localfs"]
+    disconnect = adapter.messages.find { |message| message["command"] == "disconnect" }
+    assert_equal false, disconnect.dig("arguments", "terminateDebuggee")
+  ensure
+    session&.close
+    server&.close
+    thread&.kill
+  end
+
+  def test_resuming_clears_the_stop_when_the_adapter_sends_no_continued_event
+    {continue: "continue", step_over: "next", step_in: "stepIn", step_out: "stepOut"}.each do |action, command|
+      adapter = Megrez::Testing::FakeAdapter.new(responses: {command => {}})
+      session = build_session(Megrez::Session.new(adapter.transport), Struct.new(:entries).new([]))
+      continued = Queue.new
+      session.on(:continued) { continued << true }
+      session.start
+      wait_until { session.stopped_thread_id }
+
+      session.resume(action).await(timeout: 2)
+
+      wait_until { !continued.empty? }
+      assert_nil session.stopped_thread_id
+      assert_equal 1, adapter.messages.find { |message| message["command"] == command }.dig("arguments", "threadId")
+      assert_raises(Canopus::Error) { session.resume(action) }
+    ensure
+      session&.close
+    end
+  end
+
+  def test_failed_step_reports_the_error_and_keeps_the_stop
+    adapter = Megrez::Testing::FakeAdapter.new(responses: {"next" => lambda do |_arguments, request|
+      [{"seq" => 900, "type" => "response", "request_seq" => request["seq"],
+        "success" => false, "command" => "next", "message" => "cannot step"}]
+    end})
+    session = build_session(Megrez::Session.new(adapter.transport), Struct.new(:entries).new([]))
+    errors = Queue.new
+    session.on(:error) { |error| errors << error }
+    session.start
+    wait_until { session.stopped_thread_id }
+
+    session.resume(:step_over)
+
+    wait_until { !errors.empty? }
+    assert_match(/cannot step/, errors.pop.message)
+    assert_equal 1, session.stopped_thread_id
+    assert_raises(ArgumentError) { session.resume(:close) }
+  ensure
+    session&.close
+  end
+
+  def test_pause_requires_a_running_program_and_stops_its_first_thread
+    adapter = Megrez::Testing::FakeAdapter.new(responses: {"continue" => {}})
+    session = build_session(Megrez::Session.new(adapter.transport), Struct.new(:entries).new([]))
+    session.start
+    wait_until { session.stopped_thread_id }
+    assert_raises(Canopus::Error) { session.pause }
+    session.resume(:continue).await(timeout: 2)
+
+    session.pause
+
+    wait_until { session.stopped_thread_id }
+    assert_equal 1, adapter.messages.find { |message| message["command"] == "pause" }.dig("arguments", "threadId")
+  ensure
+    session&.close
+  end
+
+  def test_breakpoint_changes_reach_a_started_session
+    adapter = Megrez::Testing::FakeAdapter.new
+    registry = Struct.new(:entries).new([])
+    session = build_session(Megrez::Session.new(adapter.transport), registry)
+    session.update_breakpoints(@path)
+    session.start
+    wait_until { session.stopped_thread_id }
+    lines = lambda do
+      adapter.messages.select { |message| message["command"] == "setBreakpoints" }
+        .map { |message| message.dig("arguments", "breakpoints").map { |item| item["line"] } }
+    end
+    assert_empty lines.call
+
+    registry.entries = [Entry.new("app.rb", 2, nil, nil, nil, true), Entry.new("app.rb", 1, nil, nil, nil, false),
+      Entry.new("other.rb", 1, nil, nil, nil, true)]
+    session.update_breakpoints(@path)
+    registry.entries = []
+    session.update_breakpoints(@path)
+
+    wait_until { lines.call.length == 2 }
+    assert_equal [[2], []], lines.call
+  ensure
+    session&.close
+  end
+
+  def test_debug_keys_drive_the_session_from_the_editor
+    FileUtils.mkdir_p(File.join(@root, ".canopus"))
+    File.write(File.join(@root, ".canopus", "launch.jsonc"), JSON.generate("configurations" => [configuration("Run")]))
+    settings = Canopus::Settings.new("debug_adapters" => {
+      "ruby" => {"command" => ["fake-adapter"], "transport" => "stdio"}
+    })
+    @workspace = Canopus::Workspace.new(root: @root, settings: settings)
+    window = Zaniah::Platform.open_window
+    controller = Canopus::Controller.new(@workspace, window)
+    @workspace.open(@path)
+    adapter = Megrez::Testing::FakeAdapter.new(responses: {"continue" => {}})
+    client = Megrez::Session.new(adapter.transport)
+    @workspace.define_singleton_method(:build_debug_session) do |configuration:, adapter:|
+      Canopus::Debug::Session.new(root: root, configuration: configuration, adapter: adapter,
+        breakpoints: breakpoints, client: client)
+    end
+    commands = -> { adapter.messages.filter_map { |message| message["command"] } }
+
+    controller.key("f10")
+    controller.key("f5")
+    wait_until { @workspace.drain; @workspace.debug_position }
+    controller.key("f9")
+    wait_until { commands.call.include?("setBreakpoints") }
+    controller.key("f5")
+    wait_until { @workspace.drain; @workspace.debug_position.nil? }
+    controller.key("shift-f5")
+
+    refute_includes commands.call, "next"
+    assert_equal 1, commands.call.count("launch")
+    assert_includes commands.call, "continue"
+    assert_nil @workspace.debug_session
+  ensure
+    controller&.close if controller.respond_to?(:close)
+    window&.close
+  end
+
+  def test_stop_before_the_program_starts_can_be_continued
+    adapter = Megrez::Testing::FakeAdapter.new(responses: {
+      "stackTrace" => {"stackFrames" => [], "totalFrames" => 0}
+    })
+    session = build_session(Megrez::Session.new(adapter.transport), Struct.new(:entries).new([]))
+    stopped = Queue.new
+    session.on(:stopped) { |frame| stopped << frame }
+    session.start
+
+    wait_until { !stopped.empty? }
+    assert_nil stopped.pop
+    session.resume(:continue).await(timeout: 2)
   ensure
     session&.close
   end
@@ -403,6 +565,12 @@ class DebugSessionTest < Minitest::Test
     Canopus::Debug::Session.new(root: @root, configuration: configuration("Run"),
       adapter: {"command" => ["fake-adapter"], "transport" => "stdio"},
       breakpoints: breakpoints, client: client, timeout: 2)
+  end
+
+  def attach_session(options)
+    Canopus::Debug::Session.new(root: @root, breakpoints: Struct.new(:entries).new([]), timeout: 2,
+      configuration: {"name" => "Attach", "type" => "ruby", "request" => "attach"}.merge(options),
+      adapter: {"command" => ["rdbg", "--open"], "transport" => "tcp"})
   end
 
   def wait_until(timeout: 3)

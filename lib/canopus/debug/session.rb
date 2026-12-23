@@ -9,6 +9,8 @@ module Canopus
     class Session
       DEFAULT_TIMEOUT = 10
       CONNECT_INTERVAL = 0.05
+      RESUME_ACTIONS = {continue: {all: true}, step_over: {}, step_in: {}, step_out: {}}.freeze
+      private_constant :RESUME_ACTIONS
 
       attr_reader :client
 
@@ -46,6 +48,48 @@ module Canopus
       def scopes(frame_id) = inspection_client.scopes(frame_id)
       def variables(reference) = inspection_client.variables(reference)
       def evaluate(expression, frame_id:, context: "watch") = inspection_client.evaluate(expression, frame_id: frame_id, context: context)
+
+      # Let the stopped thread continue, step_over, step_in, or step_out.
+      def resume(action)
+        options = RESUME_ACTIONS.fetch(action) { raise ArgumentError, "unknown debug action #{action}" }
+        client, thread_id = inspection_state
+        generation = client.generation
+        client.public_send(action, thread_id, **options).then do |_value, error|
+          if error
+            emit(:error, debug_error(error))
+          elsif client.state == :running && client.generation == generation
+            # Adapters need not send a continued event for a request that implies it.
+            clear_stopped_thread
+            emit(:continued)
+          end
+        end
+      end
+
+      def pause
+        client = @lock.synchronize { @client unless @closed }
+        raise Error, "debug session is not running" unless client && client.state == :running
+
+        client.threads.then do |threads, error|
+          raise error || Error.new("debug session has no thread to pause") if error || threads.empty?
+
+          client.pause(threads.first.id).then { |_value, failure| emit(:error, debug_error(failure)) if failure }
+        rescue StandardError => failure
+          emit(:error, debug_error(failure))
+        end
+      end
+
+      # Send the breakpoints of one file to an adapter that is already running.
+      def update_breakpoints(path)
+        client = @lock.synchronize { @client unless @closed }
+        return unless client && %i[running stopped].include?(client.state)
+
+        path = File.realpath(path, @root).delete_prefix("#{@root}#{File::SEPARATOR}")
+        entries = @breakpoints.entries.select { |entry| entry.enabled && entry.path == path }
+        send_breakpoints(client, client.capabilities, path, entries)
+          .then { |_value, error| emit(:error, debug_error(error)) if error }
+      rescue StandardError => error
+        emit(:error, debug_error(error))
+      end
 
       def start
         deadline = monotonic_time + @timeout
@@ -93,6 +137,7 @@ module Canopus
 
         failure = nil
         begin
+          detach(client) if client && @configuration["request"] == "attach"
           client&.close
         rescue StandardError => error
           failure = error
@@ -141,16 +186,16 @@ module Canopus
       end
 
       def build_tcp_client(command, deadline)
+        return attach_tcp(deadline) if @configuration["request"] == "attach"
         unless File.basename(command.first) == "rdbg"
-          raise Error, "tcp debug adapters currently require rdbg"
+          raise Error, "tcp debug adapters can only launch rdbg; use an attach configuration"
         end
-        raise Error, "rdbg tcp adapters only support launch" unless @configuration["request"] == "launch"
 
         host, port = "127.0.0.1", available_port
         arguments = command.map { |argument| argument == "--open" ? "--open=vscode" : argument }
         arguments << "--open=vscode" unless arguments.any? { |argument| argument.start_with?("--open=") }
         arguments.concat(["--host", host, "--port", port.to_s])
-        if @configuration["request"] == "launch" && @configuration["program"]
+        if @configuration["program"]
           arguments.concat(["--", @configuration.fetch("program"), *@configuration.fetch("args", [])])
         end
         log = Tempfile.new(["canopus-debug-", ".log"])
@@ -174,6 +219,24 @@ module Canopus
       rescue SystemCallError => error
         log&.close! unless defined?(@log) && @log.equal?(log)
         raise Error, "debug adapter spawn failed: #{error.message}"
+      end
+
+      # The connection is not encrypted or authenticated, so only this machine is allowed.
+      def attach_tcp(deadline)
+        host, port = @configuration.fetch("host", "127.0.0.1"), Integer(@configuration["port"], exception: false)
+        raise Error, "attach over tcp needs a port between 1 and 65535" unless port&.between?(1, 65_535)
+        unless host.is_a?(String) && host.match?(/\A(?:localhost|127(?:\.\d{1,3}){3}|::1)\z/)
+          raise Error, "attach over tcp only connects to this machine; forward a remote port to 127.0.0.1"
+        end
+
+        Megrez::Session.tcp(host: host, port: port, connect_timeout: remaining(deadline))
+      end
+
+      # Leave the debugged process running when a session that attached to it ends.
+      def detach(client)
+        client.disconnect(terminate: false).await(timeout: 1)
+      rescue Megrez::Error
+        nil
       end
 
       def connect_tcp(host, port, deadline)
@@ -210,6 +273,7 @@ module Canopus
 
       def request_start(client)
         arguments = @configuration.reject { |key, _| %w[name type request].include?(key) }
+        arguments = arguments.reject { |key, _| %w[host port].include?(key) } if @adapter["transport"] == "tcp"
         if @adapter["transport"] == "tcp" && File.basename(@adapter.fetch("command").first) == "rdbg"
           arguments = arguments.reject { |key, _| %w[program args cwd env].include?(key) }.merge("localfs" => true)
         end
@@ -232,16 +296,19 @@ module Canopus
 
       def set_breakpoints(client, capabilities, deadline)
         @breakpoints.entries.select(&:enabled).group_by(&:path).sort.each do |path, entries|
-          validate_breakpoint_capabilities!(entries, capabilities)
-          source = File.join(@root, path)
-          values = entries.map do |entry|
-            Megrez::SourceBreakpoint.new(line: entry.line, column: nil,
-              condition: capabilities["supportsConditionalBreakpoints"] ? entry.condition : nil,
-              hit_condition: capabilities["supportsHitConditionalBreakpoints"] ? entry.hit_condition : nil,
-              log_message: capabilities["supportsLogPoints"] ? entry.log_message : nil)
-          end
-          client.set_breakpoints(source, values).await(timeout: remaining(deadline))
+          send_breakpoints(client, capabilities, path, entries).await(timeout: remaining(deadline))
         end
+      end
+
+      def send_breakpoints(client, capabilities, path, entries)
+        validate_breakpoint_capabilities!(entries, capabilities)
+        values = entries.map do |entry|
+          Megrez::SourceBreakpoint.new(line: entry.line, column: nil,
+            condition: capabilities["supportsConditionalBreakpoints"] ? entry.condition : nil,
+            hit_condition: capabilities["supportsHitConditionalBreakpoints"] ? entry.hit_condition : nil,
+            log_message: capabilities["supportsLogPoints"] ? entry.log_message : nil)
+        end
+        client.set_breakpoints(File.join(@root, path), values)
       end
 
       def validate_breakpoint_capabilities!(entries, capabilities)
@@ -263,7 +330,6 @@ module Canopus
 
         generation = client.generation
         frame = client.stack_trace(thread_id, start: 0, levels: 1).await(timeout: @timeout).first
-        raise Error, "debug stop event has no stack frame" unless frame
         return unless client.state == :stopped && client.generation == generation
 
         accepted = @lock.synchronize do

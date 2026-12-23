@@ -68,6 +68,9 @@ module Canopus::Debug
       ?client: Megrez::Session?, ?timeout: Numeric) -> void
     def on: (Symbol | String event) { (untyped) -> untyped } -> Proc
     def start: () -> self
+    def resume: (:continue | :step_over | :step_in | :step_out action) -> Megrez::Future
+    def pause: () -> Megrez::Future
+    def update_breakpoints: (String path) -> untyped
     def stack_frames: (?levels: Integer) -> Megrez::Future
     def scopes: (Integer frame_id) -> Megrez::Future
     def variables: (Integer reference) -> Megrez::Future

@@ -229,6 +229,8 @@ module Canopus
     def detach_breakpoints: (Buffer buffer) -> bool
     def start_debugging: (?String | Hash[String, json] configuration) -> Debug::Session?
     def stop_debugging: () -> Debug::Session?
+    def resume_debugging: (:continue | :step_over | :step_in | :step_out action) -> Megrez::Future
+    def pause_debugging: () -> Megrez::Future
     def debug_tree: () -> Zaniah::UI::TreeView
     def debug_console_tree: () -> Zaniah::UI::TreeView
     def debug_watches: () -> Array[String]

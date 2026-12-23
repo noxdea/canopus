@@ -110,6 +110,9 @@ save and run it again to continue.
 | Completion | Ctrl-Space |
 | Go to definition | F12 |
 | Find references | Shift-F12 |
+| Start debugging or continue | F5 |
+| Step over / into / out | F10 / F11 / Shift-F11 |
+| Toggle breakpoint | F9 |
 | Rename a symbol | F2 |
 | Code actions | Alt-Enter |
 | Document outline | Cmd-Shift-O / Ctrl-Shift-O |
