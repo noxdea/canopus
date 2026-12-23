@@ -95,11 +95,10 @@ module Canopus
     def edit(changes, **options)
       return super if @refreshing
       return if changes.empty?
-      @rope.apply_edits(changes)
       grouped = changes.each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |(range, text), result|
         ending = range.end + (range.exclude_end? ? 0 : 1)
-        excerpt = @excerpts.find { |item| range.begin >= item.view_start && ending <= item.view_end }
-        raise Error, "search-result headings cannot be edited" unless excerpt
+        excerpt = @excerpts.bsearch { |item| ending <= item.view_end }
+        raise Error, "search-result headings cannot be edited" unless excerpt && range.begin >= excerpt.view_start
         raise Error, "source buffer is read-only" if excerpt.buffer.read_only
         start = excerpt.buffer.resolve(excerpt.first)
         result[excerpt.buffer] << [(start + range.begin - excerpt.view_start)...(start + ending - excerpt.view_start), text]
@@ -122,7 +121,7 @@ module Canopus
           end
         end
         result = super(changes, **options)
-        rebuild_text
+        position_excerpts(grouped)
         after = grouped.keys.to_h { |buffer| [buffer, buffer.rope] }
         if @undo_group_depth&.positive? && @multi_undo.length > @multi_undo_start
           previous = @multi_undo.last
@@ -154,7 +153,7 @@ module Canopus
       group.last.keys.reverse_each(&:undo)
       super
       @multi_redo << @multi_undo.pop
-      rebuild_text
+      position_excerpts(group.last)
       true
     ensure
       @syncing = false
@@ -168,7 +167,7 @@ module Canopus
       group.first.keys.each(&:redo)
       super
       @multi_undo << @multi_redo.pop
-      rebuild_text
+      position_excerpts(group.first)
       true
     ensure
       @syncing = false
@@ -213,6 +212,20 @@ module Canopus
         text << "\n\n"
       end
       text
+    end
+    # Move the headings after an edit; only excerpts of changed sources resize.
+    def position_excerpts(changed)
+      offset = 0
+      @excerpts.each do |excerpt|
+        length = if changed.key?(excerpt.buffer)
+          excerpt.buffer.resolve(excerpt.last) - excerpt.buffer.resolve(excerpt.first)
+        else
+          excerpt.view_end - excerpt.view_start
+        end
+        excerpt.view_start = offset + excerpt.title.bytesize + 1
+        excerpt.view_end = excerpt.view_start + length
+        offset = excerpt.view_end + 2
+      end
     end
     def refresh
       normalize_excerpts

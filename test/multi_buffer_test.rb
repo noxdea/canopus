@@ -13,6 +13,34 @@ class MultiBufferTest < Minitest::Test
     end
   end
 
+  def test_excerpt_positions_follow_edits_undo_and_redo_across_sources
+    sources = Array.new(3) { |index| Canopus::Buffer.new("a#{index}\nneedle é\nb\nneedle\nc\n") }
+    excerpts = sources.flat_map { |buffer| [1, 3].map { |row| [buffer, buffer.rope.line_start(row)...buffer.rope.line_start(row + 1), "é #{row}"] } }
+    multi = Canopus::MultiBuffer.new(excerpts: excerpts)
+    check = lambda do
+      multi.excerpts.each do |excerpt|
+        source = excerpt.buffer.rope.byteslice(excerpt.buffer.resolve(excerpt.first)...excerpt.buffer.resolve(excerpt.last)).to_s
+        assert_equal "#{excerpt.title}\n#{source}\n\n",
+          multi.text.byteslice((excerpt.view_start - excerpt.title.bytesize - 1)...(excerpt.view_end + 2))
+      end
+    end
+    first, middle = multi.excerpts[1], multi.excerpts[2]
+    multi.edit([[first.view_start...(first.view_start + 6), "日本"], [middle.view_start...middle.view_start, "longer "]])
+    check.call
+    multi.edit([[multi.excerpts[0].view_start...multi.excerpts[0].view_end, ""]])
+    check.call
+    2.times { multi.undo; check.call }
+    2.times { multi.redo; check.call }
+    heading = multi.excerpts[2]
+    before = sources.map(&:text)
+    assert_raises(Canopus::Error) { multi.edit([[heading.view_start...heading.view_start, "x"], [(heading.view_start - 1)...heading.view_start, ""]]) }
+    assert_raises(Canopus::Error) { multi.edit([[(multi.rope.bytesize + 5)...(multi.rope.bytesize + 6), "x"]]) }
+    assert_equal before, sources.map(&:text)
+  ensure
+    multi&.close
+    sources&.each(&:close)
+  end
+
   def test_edits_and_history_propagate_to_multiple_sources
     first, second = Canopus::Buffer.new("first\n"), Canopus::Buffer.new("日本 second\n")
     composite = Canopus::MultiBuffer.new(excerpts: [[first, 0...6, "one"], [second, 0...second.rope.bytesize, "two"]])
