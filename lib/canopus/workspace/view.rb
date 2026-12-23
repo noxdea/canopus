@@ -1059,7 +1059,7 @@ module Canopus
       fill(bounds, "#0007")
       @scene.shadow(box.x, box.y, box.width, box.height, color: "#0008", blur: 14)
       @scene.quad(box.x, box.y, box.width, box.height, color: @theme[:panel], radius: 8, border_width: 1, border_color: @theme[:border])
-      labels = {commands: "Command palette", files: "Open file", search: "Find in buffer", save_as: "Save as",
+      labels = {commands: "Command palette", files: "Open file", search: "Find in buffer", go_to_line: "Go to line (LINE or LINE:COLUMN)", save_as: "Save as",
                 confirm_close: "Unsaved changes", breakpoint_actions: "Breakpoint", breakpoint_edit: "Breakpoint value",
                 git_file_history: "File history", git_commit_history: "Commit history", git_commit_paths: "Changed files",
                 git_revision_compare: "Compare revisions (FROM..TO)", git_remotes: "Git remote",

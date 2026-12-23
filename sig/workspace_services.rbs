@@ -308,6 +308,7 @@ module Canopus
     def show_git_conflict: (?String? path, ?async: bool) -> (Editor | Thread | nil)
     def resolve_git_conflict: ((:ours | :theirs | :both | :manual) choice, ?content: String?, ?mode: Integer?, ?async: bool, ?expected: untyped) -> (Editor | Thread | String)
     def git_conflict_decorations: (Buffer buffer, Range[Integer] rows) -> Array[Decoration::Item]
+    def find_match: (?reverse: bool) -> void
     def search_query: (String query, palette_state state) -> [String | Regexp, search_options]
     def search_project: (String query, ?regexp: bool, ?case_sensitive: bool, ?whole_word: bool, ?async: bool) -> (Thread | MultiBuffer | nil)
     def replace_in_buffer: (String | Regexp pattern, String replacement, ?case_sensitive: bool, ?whole_word: bool, ?range: Range[Integer]?) -> Integer

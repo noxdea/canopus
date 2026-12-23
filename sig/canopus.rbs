@@ -224,6 +224,8 @@ module Canopus
     def move: (Symbol direction, ?extend: bool, ?count: Integer) -> void
     def select_all: () -> self
     def select_matches: (String | Regexp pattern, ?case_sensitive: bool, ?whole_word: bool, ?range: Range[Integer]?) -> Array[Range[Integer]]
+    def select_match: (Array[Range[Integer]] matches, ?reverse: bool) -> Integer?
+    def go_to: (Integer line, ?Integer column) -> Numeric
     def select_next_occurrence: (?all: bool) -> untyped
     def word_range: (Integer offset) -> Range[Integer]
     def line_range: (Integer offset) -> Range[Integer]

@@ -2,11 +2,13 @@
 
 ## Unreleased
 
+- Add Find Next and Find Previous (F3 and Shift-F3, or Cmd-G and Cmd-Shift-G on macOS) and Go to Line (Ctrl-G).
 - Open files under 1 MiB, type with many cursors, and undo bulk edits several times faster by mapping offsets with binary search and sharing column data between plain ASCII lines.
 - Restore a session or a crash-recovery snapshot when a file it mentions has shrunk, changed, or can no longer be opened; previously any such file discarded every tab and unsaved draft.
 - Create new files with the permissions set by the umask instead of `0600`.
 - Report an error when asked to open a directory instead of showing an empty buffer.
 - Select exactly the word under the cursor when adding its next occurrence or double-clicking, select the last line on triple-click, keep adjacent occurrences as separate selections, and scroll to a newly added occurrence.
+- Scroll to the first match after a buffer search.
 - Duplicate a multi-line selection as one block instead of repeating each line in place.
 
 ## 0.6.2 — 2026-09-23

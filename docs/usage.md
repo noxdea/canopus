@@ -69,6 +69,13 @@ press Enter to select the first match. While the search prompt is open,
 **Ctrl-Alt-W** toggles whole words, and **Ctrl-Alt-S** limits the search to the
 selection you made before opening the prompt.
 
+After a search, press **F3** or **Cmd-G** to select the next match and **Shift-F3**
+or **Cmd-Shift-G** to select the previous one. Both wrap around the document,
+also work in other open files, and use the options of the last search.
+
+Press **Ctrl-G** to go to a line. Enter a number, or a line and column such as
+`120:8`.
+
 For replacements, press **Cmd-Alt-F** on macOS or **Ctrl-H** on Linux and Windows.
 Enter the search text and press Enter, then enter the replacement and press
 Enter again. This replaces all matches in the document or selected range as

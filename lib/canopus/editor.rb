@@ -198,6 +198,30 @@ module Canopus
       reveal_cursor
       matches
     end
+    # Select the neighbouring match, wrapping at either end, and return its index.
+    def select_match(matches, reverse: false)
+      return if matches.empty?
+      current = primary.range
+      index = if reverse
+        matches.rindex { |range| range.end <= current.begin && range != current } || matches.length - 1
+      else
+        matches.index { |range| range.begin >= current.end && range != current } || 0
+      end
+      select(matches[index].begin, matches[index].end)
+      reveal_cursor
+      index
+    end
+    def go_to(line, column = 1)
+      rope = @buffer.rope
+      row = (line - 1).clamp(0, rope.line_count - 1)
+      offset = begin
+        rope.offset_at(Denebola::Point.new(row, [column - 1, 0].max))
+      rescue RangeError
+        rope.line_start(row) + @buffer.line(row).bytesize
+      end
+      select(offset)
+      reveal_cursor
+    end
     def select_next_occurrence(all: false)
       if primary.empty?
         range = word_range(primary.head)

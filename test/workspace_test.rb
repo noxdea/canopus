@@ -177,6 +177,48 @@ class WorkspaceTest < Minitest::Test
     assert_equal "日本 hello日本 hello", @workspace.editor.buffer.text
   end
 
+  def test_find_scrolls_and_repeats_in_both_directions
+    type((1..100).map { |number| "line #{number}" }.join("\n"))
+    editor = @workspace.editor
+    editor.select(0).reveal_cursor
+    key("f3")
+    assert_equal :search, @workspace.palette[:kind]
+    type("LINE [579]0")
+    %w[ctrl-alt-r ctrl-alt-c enter].each { |stroke| key(stroke) }
+    rows = lambda do |stroke|
+      key(stroke)
+      row = editor.buffer.rope.point_at(editor.primary.start).row
+      assert_includes editor.scroll_y..(editor.scroll_y + editor.viewport_rows), row
+      [row + 1, @workspace.message]
+    end
+    assert_equal 49, editor.buffer.rope.point_at(editor.primary.head).row
+    assert_operator editor.scroll_y, :>, 0
+    assert_equal [70, "2 of 3 matches"], rows.call("f3")
+    assert_equal [90, "3 of 3 matches"], rows.call("cmd-g")
+    assert_equal [50, "1 of 3 matches"], rows.call("f3")
+    assert_equal [90, "3 of 3 matches"], rows.call("shift-f3")
+    editor.select(editor.buffer.rope.line_start(60))
+    assert_equal [50, "1 of 3 matches"], rows.call("cmd-shift-g")
+    @workspace.new_buffer
+    key("f3")
+    assert_equal "0 matches", @workspace.message
+  end
+
+  def test_go_to_line_clamps_and_rejects_other_text
+    type("first\n日本語\nlast")
+    {"2" => 6, "2:3" => 12, " 2 : 99 " => 15, "0" => 0, "99" => 16}.each do |query, offset|
+      key("ctrl-g")
+      type(query)
+      key("enter")
+      assert_equal offset, @workspace.editor.primary.head, query
+    end
+    key("ctrl-g")
+    type("two")
+    key("enter")
+    assert_match(/Enter a line number/, @workspace.message)
+    assert_equal 16, @workspace.editor.primary.head
+  end
+
   def test_split_shares_buffer_and_transforms_other_cursor
     type("hello")
     first = @workspace.editor

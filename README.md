@@ -93,6 +93,8 @@ plugin options.
 | Workspace symbols | Cmd-T | Ctrl-T |
 | Save / undo / redo | Cmd-S / Cmd-Z / Cmd-Shift-Z | Ctrl-S / Ctrl-Z / Ctrl-Shift-Z |
 | Find / project search | Cmd-F / Cmd-Shift-F | Ctrl-F / Ctrl-Shift-F |
+| Next / previous match | F3 or Cmd-G / Shift-F3 or Cmd-Shift-G | F3 / Shift-F3 |
+| Go to line | Ctrl-G | Ctrl-G |
 | Replace / next occurrence | Cmd-Alt-F / Cmd-D | Ctrl-H / Ctrl-D |
 | All occurrences / expand or shrink selection | Cmd-Shift-L / Alt-Up or Down | Ctrl-Shift-L / Alt-Up or Down |
 | Add cursor above / below | Ctrl-Alt-Up or Down | Ctrl-Alt-Up or Down |

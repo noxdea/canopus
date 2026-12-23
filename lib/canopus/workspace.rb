@@ -1029,8 +1029,13 @@ module Canopus
         pattern, options = search_query(query, search_state)
         matches = editor.search(pattern, **options)
         @minimap.record_search(editor.buffer, editor.buffer.version, matches)
-        editor.select(matches.first.begin, matches.first.end) unless matches.empty?
+        editor.select(matches.first.begin, matches.first.end).reveal_cursor unless matches.empty?
+        @last_search = [pattern, options.except(:range)]
         @message = "#{matches.length} matches"
+      elsif kind == :go_to_line
+        position = query.match(/\A\s*(\d+)(?:\s*[:,]\s*(\d+))?\s*\z/)
+        raise Error, "Enter a line number, such as 120 or 120:8" unless position
+        editor.go_to(position[1].to_i, (position[2] || 1).to_i)
       elsif kind == :regex_matches
         pattern, options = search_query(query, search_state.merge(search_options: {regexp: true}))
         @message = "#{editor.select_matches(pattern, **options).length} matches"
@@ -1103,6 +1108,14 @@ module Canopus
           @message = error.message
         end
       end
+    end
+    def find_match(reverse: false)
+      return palette_open(:search) unless @last_search
+      pattern, options = @last_search
+      matches = editor.search(pattern, **options)
+      @minimap.record_search(editor.buffer, editor.buffer.version, matches)
+      index = editor.select_match(matches, reverse: reverse)
+      @message = index ? "#{index + 1} of #{matches.length} matches" : "0 matches"
     end
     def search_query(query, state)
       if state[:editor] && (!state[:editor].equal?(editor) || state[:version] != editor.buffer.version)
@@ -1286,6 +1299,9 @@ module Canopus
       register_action("edit.indent") { editor.indent }
       register_action("edit.outdent") { editor.indent(outdent: true) }
       register_action("search.buffer") { palette_open(:search) }
+      register_action("search.next", description: "Find Next", condition: "Editor") { find_match }
+      register_action("search.previous", description: "Find Previous", condition: "Editor") { find_match(reverse: true) }
+      register_action("editor.go_to_line", description: "Go to Line", condition: "Editor") { palette_open(:go_to_line) }
       register_action("search.project") { @panels.fetch("search").build.call }
       register_action("search.replace") { palette_open(:replace_query) }
       register_action("settings.open") { open_settings }
