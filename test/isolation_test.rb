@@ -13,6 +13,9 @@ class IsolationTest < Minitest::Test
 
   def test_cli_resolves_relative_alkaid_path_from_the_repository
     root = File.expand_path("..", __dir__)
+    # Bundler rewrites the lockfile for ALKAID_PATH, which breaks later child processes.
+    lockfile = File.join(root, "Gemfile.lock")
+    locked = File.binread(lockfile) if File.file?(lockfile)
     Dir.mktmpdir("canopus-alkaid-path-") do |directory|
       dependency = File.join(directory, "alkaid")
       marker = File.join(directory, "loaded")
@@ -35,5 +38,7 @@ class IsolationTest < Minitest::Test
       assert_equal Canopus::VERSION, output.lines.last.strip
       assert File.file?(marker), "CLI did not load Alkaid from ALKAID_PATH"
     end
+  ensure
+    File.binwrite(lockfile, locked) if locked
   end
 end
