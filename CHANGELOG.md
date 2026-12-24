@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.3 — 2026-12-24
 
+- Security: Require Saiph 0.1.1 and Tarazed 0.2.8, which fix ways out of the plugin sandbox and command injection through terminal replies.
 - Add commands to delete, join, sort, and select lines, insert a line above or below, change case, delete by word or to either end of the line, and go to the matching bracket.
 - Keep the cursor in place when toggling a comment or changing the indentation without a selection. The whole line became selected, so the next key replaced it.
 - Add Replace in Project (Cmd-Shift-H or Ctrl-Shift-H): matches are replaced in the search results as unsaved edits to review before saving.
