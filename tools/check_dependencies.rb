@@ -58,6 +58,7 @@ Dir.mktmpdir("#{entry}-install-") do |directory|
     # until then when several installed versions satisfy it.
     require "prism"
     require "antares"
+    require "gienah"
     require #{entry.inspect}
     require "canopus/plugins/registry"
     require "canopus/plugins/isolated_runtime"
