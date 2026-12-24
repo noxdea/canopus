@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Wait up to 25 seconds instead of 5 for the syntax worker, so a busy machine no longer loses highlighting or fails a `--headless` export with "task timed out".
+
 ## 0.6.3 — 2026-12-24
 
 - Security: Require Saiph 0.1.1 and Tarazed 0.2.8, which fix ways out of the plugin sandbox and command injection through terminal replies.

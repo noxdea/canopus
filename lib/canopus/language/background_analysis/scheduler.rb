@@ -4,7 +4,9 @@
 # all documents. No unbounded per-document threads or queued snapshots.
 class Canopus::Language::BackgroundAnalysis::Scheduler
   BackgroundAnalysis = Canopus::Language.const_get(:BackgroundAnalysis, false)
-  private_constant :BackgroundAnalysis
+  # Covers starting the worker process on a busy machine; an edit cancels sooner.
+  WORKER_TIMEOUT = 25
+  private_constant :BackgroundAnalysis, :WORKER_TIMEOUT
 
   @lock = Mutex.new
   class << self
@@ -51,7 +53,7 @@ class Canopus::Language::BackgroundAnalysis::Scheduler
         end
         job.inner = pool.submit(payload)
         job.check!
-        response = job.inner.await(timeout: 5)
+        response = job.inner.await(timeout: WORKER_TIMEOUT)
         job.check!
         BackgroundAnalysis.decode(response, prior_syntax: prior_syntax)
       ensure
