@@ -52,4 +52,13 @@ class EditorConfigTest < Minitest::Test
     @workspace.apply_settings
     assert_equal 6, editor.tab_size
   end
+
+  def test_kept_settings_follow_a_change_of_the_settings
+    editor = @workspace.open("sample.rb")
+    assert_same @workspace.settings_for_editor(editor), @workspace.settings_for_editor(editor)
+    assert_equal false, @workspace.settings_for_editor(editor)["vim_mode"]
+    @workspace.settings.merge!("vim_mode" => true)
+    assert_equal true, @workspace.settings_for_editor(editor)["vim_mode"]
+    assert_equal 2, @workspace.settings_for_editor(editor)["tab_size"]
+  end
 end

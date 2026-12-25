@@ -37,6 +37,7 @@ module Canopus
     def initialize(*layers)
       fallback = layers.pop.values if layers.last.is_a?(ReloadFallback)
       @values, @errors = DEFAULTS.dup, []
+      @language_settings = {}
       @layers = layers.compact
       @reload_fallback = fallback
       @initializing = true
@@ -48,13 +49,17 @@ module Canopus
     def [](key) = @values[key.to_s]
     def paths = @layers.grep(String)
     def reload = self.class.new(*@layers, ReloadFallback.new(values: @values))
-    def for_language(language) = Settings.new(@values, @values.fetch("languages", {}).fetch(language, {}))
+    # Every frame asks for these, so they are kept until the settings change.
+    def for_language(language)
+      @language_settings[language] ||= Settings.new(@values, @values.fetch("languages", {}).fetch(language, {}))
+    end
     def merge!(layer)
       document = layer.is_a?(Kochab::Document)
       raise Error, "settings must be an object" unless document || layer.is_a?(Hash)
       previous = @values
       @values = document ? merge_document(@values, layer) : merge_hash(@values, layer)
       validate!
+      @language_settings = {}
       @layers << snapshot_layer(layer) unless @initializing
       self
     rescue StandardError
