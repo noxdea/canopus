@@ -158,12 +158,17 @@ module Canopus
       def structure_brackets
         return @structure_brackets if @structure_brackets_version == @buffer.version
 
+        starts = {}
         boundaries = {}
         byte_offset = lambda do |row, column|
-          positions = boundaries[row] ||= @buffer.line(row).each_char.each_with_object([0]) do |character, values|
-            values << values.last + character.bytesize
+          start = starts[row] ||= @buffer.rope.line_start(row)
+          positions = boundaries.fetch(row) do
+            line = @buffer.line(row)
+            boundaries[row] = line.ascii_only? ? nil : line.each_char.each_with_object([0]) do |character, values|
+              values << values.last + character.bytesize
+            end
           end
-          @buffer.rope.line_start(row) + positions.fetch(column)
+          start + (positions ? positions.fetch(column) : column)
         end
         @structure_brackets = highlighter.structure.brackets.map do |pair|
           opening = byte_offset.call(pair.open_line, pair.open_column)
