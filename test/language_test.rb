@@ -47,6 +47,15 @@ class LanguageTest < Minitest::Test
     document.dispose
   end
 
+  def test_brackets_after_multibyte_text_have_byte_offsets
+    source = "f(a)\n変数 = 呼ぶ(値)\n"
+    buffer = Canopus::Buffer.new(source, path: "code.js")
+    document = Canopus::Language::Document.new(buffer, background: false)
+    pairs = document.brackets.map { |pair| [pair.open_range, pair.close_range].map { |range| source.byteslice(range) } }
+    assert_equal [["(", ")"]] * 2, pairs
+    document.dispose
+  end
+
   def test_snippet_nested_defaults_variables_escaping_and_validation
     snippet = Canopus::Snippet.new('${1:hello ${2:world}} $TM_FILENAME \\$literal', variables: {"TM_FILENAME" => "main.rb"})
     assert_equal "hello world main.rb $literal", snippet.text

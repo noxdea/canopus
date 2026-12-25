@@ -4,6 +4,7 @@
 
 - Wait up to 25 seconds instead of 5 for the syntax worker, so a busy machine no longer loses highlighting or fails a `--headless` export with "task timed out".
 - Look up settings, breakpoints, and language server programs on the disk about once instead of 15 times per frame.
+- Update folds and brackets after an edit in about half the time in files with many brackets.
 
 ## 0.6.3 — 2026-12-24
 
