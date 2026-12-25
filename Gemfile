@@ -15,6 +15,7 @@ path(ENV.fetch("SAIPH_PATH")) { gem "saiph" } if ENV["SAIPH_PATH"]
 path(ENV.fetch("TARAZED_PATH")) { gem "tarazed" } if ENV["TARAZED_PATH"]
 
 group :development, :test do
+  gem "benchmark", "~> 0.5"
   gem "rake", "~> 13.0"
   gem "minitest", "~> 6.0"
   gem "minitest-mock", "~> 5.27"
