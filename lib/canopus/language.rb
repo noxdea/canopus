@@ -25,16 +25,28 @@ module Canopus
       ["css", "css", %w[.css .scss], "/*", /\{\s*$/, /^\s*}/, []],
       ["shellscript", "shell", %w[.sh .bash .zsh], "#", /\b(?:then|do|case)\s*$/, /^\s*(?:fi|done|esac)\b/, []]
     ].map { |values| Definition.new(*values) }.freeze
+    EXECUTABLE_SECONDS = 5
     PLAIN = Definition.new("text", "plaintext", [], "#", /\A\z/, /\A\z/, [])
     def self.for_path(path)
       return PLAIN unless path
       extension, base = File.extname(path), File.basename(path)
       DEFINITIONS.find { |language| language.extensions.include?(extension) || language.extensions.include?(base) } || PLAIN
     end
+    # Frames ask for this until a language server runs, so an answer is kept for a few seconds.
     def self.executable?(name)
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      key = [name, ENV["PATH"]]
+      found, expires = (@executables ||= {})[key]
+      return found if expires && now < expires
+
+      @executables[key] = [find_executable?(name), now + EXECUTABLE_SECONDS]
+      @executables[key].first
+    end
+    def self.find_executable?(name)
       paths = name.include?(File::SEPARATOR) ? [name] : ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).map { |path| File.join(path, name) }
       paths.any? { |path| File.file?(path) && File.executable?(path) }
     end
+    private_class_method :find_executable?
 
   end
 end

@@ -42,6 +42,7 @@ module Canopus
       end
 
       def for_path(path)
+        return [].freeze if entries.empty?
         relative = normalize_path(path)
         entries.select { |entry| entry.path == relative }.freeze
       end

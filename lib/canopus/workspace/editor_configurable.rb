@@ -20,6 +20,7 @@ module Canopus
 
     def invalidate_editorconfig
       @editorconfig_cache&.clear
+      @editorconfig_settings = nil
       nil
     end
 
@@ -32,8 +33,15 @@ module Canopus
 
     private
 
+    # Every frame asks for these. The values are a new object after a change of the settings.
     def editorconfig_settings(path)
       return @settings unless @settings["editorconfig"] && path
+      values, cache = @editorconfig_settings
+      values, cache = @editorconfig_settings = [@settings.values, {}] unless values.equal?(@settings.values) && cache.length < EDITORCONFIG_CACHE_LIMIT
+      cache[path] ||= build_editorconfig_settings(path)
+    end
+
+    def build_editorconfig_settings(path)
       properties = editorconfig_properties(path)
       return @settings if properties.empty?
 
