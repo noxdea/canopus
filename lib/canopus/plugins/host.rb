@@ -551,7 +551,7 @@ module Canopus
         load_saiph
         reads = instance.granted?("workspace.read") ? [@workspace.root] : []
         network = instance.manifest.capabilities.any? { |capability| capability.start_with?("net:") }
-        Saiph::Policy.new(reads, [], network, true, [])
+        Saiph::Policy.new(reads + Programs.paths, [], network, true, Programs::ENVIRONMENT)
       end
 
       def read_process_output(io)

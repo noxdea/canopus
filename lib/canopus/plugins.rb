@@ -9,6 +9,7 @@ module Canopus
     autoload :LocalRuntime, "canopus/plugins/local_runtime"
     autoload :IsolatedRuntime, "canopus/plugins/isolated_runtime"
     autoload :Host, "canopus/plugins/host"
+    autoload :Programs, "canopus/plugins/programs"
     autoload :Vocabulary, "canopus/plugins/vocabulary"
     autoload :Registry, "canopus/plugins/registry"
   end

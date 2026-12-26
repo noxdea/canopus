@@ -106,16 +106,27 @@ class PluginRegistryTest < Minitest::Test
     end
   end
 
+  def test_exec_permission_runs_the_programs_of_the_system
+    skip "POSIX shell" if Gem.win_platform?
+    with_plugin('register_action("run") { |api| api.notify(api.run(["sh", "-c", "echo hi | tr h H"]).first) }') do |workspace, path|
+      workspace.plugins.load(path, trusted: true, permissions: %i[exec read_project], timeout: 20)
+      workspace.call("run")
+      assert_equal "Hi\n", workspace.message
+    end
+  end
+
   def test_sandbox_policy_maps_project_permissions
     with_plugin('register_action("noop") { |_api| "ok" }') do |workspace, _path|
       runtime = Canopus::Plugins::IsolatedRuntime.allocate
       runtime.instance_variable_set(:@workspace, workspace)
       runtime.instance_variable_set(:@permissions, %w[read_project write_project network exec])
       policy = runtime.send(:sandbox_policy)
-      assert_equal [workspace.root], policy.read_paths
+      assert_equal [workspace.root], policy.read_paths - Canopus::Plugins::Programs.paths
       assert_equal [workspace.root], policy.write_paths
       assert policy.network
       assert policy.exec
+      runtime.instance_variable_set(:@permissions, %w[read_project])
+      assert_equal [workspace.root], runtime.send(:sandbox_policy).read_paths
     end
   end
 

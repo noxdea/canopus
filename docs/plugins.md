@@ -28,6 +28,11 @@ The host discovers manifests without starting processes. A workspace must be
 trusted before a manifest is activated. Capabilities are denied by default;
 `process.exec`, filesystem, and network access additionally require Saiph.
 
+A command that a plugin runs through `process/exec` can use the programs and
+libraries of the system and of Homebrew, and those in the `bin` directories of
+your `PATH`. The sandbox keeps your home directory from it, so Git ignores your
+personal settings. It can read the workspace if the plugin has `workspace.read`.
+
 Plugin entrypoints use Gienah's SDK and communicate with Canopus through the
 declared host methods:
 

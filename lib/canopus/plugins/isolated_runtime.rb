@@ -257,12 +257,13 @@ module Canopus
 
       def sandbox_policy
         load_saiph
+        exec = @permissions.include?("exec")
         Saiph::Policy.new(
-          @permissions.include?("read_project") ? [@workspace.root] : [],
+          (@permissions.include?("read_project") ? [@workspace.root] : []) + (exec ? Programs.paths : []),
           @permissions.include?("write_project") ? [@workspace.root] : [],
           @permissions.include?("network"),
-          @permissions.include?("exec"),
-          []
+          exec,
+          exec ? Programs::ENVIRONMENT : []
         )
       end
 
