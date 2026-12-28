@@ -54,6 +54,9 @@ jobs:
           rubygems: ${{ runner.os == 'Windows' && '4.1.0' || 'default' }}
           bundler: default
       - run: bundle install
+      # Ubuntu keeps unprivileged processes from creating the namespaces that the sandbox needs.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+        if: runner.os == 'Linux'
       - run: bundle exec rake test
       - run: bundle exec ruby tools/package_signature_test.rb
       - run: bundle exec ruby tools/update_test.rb
