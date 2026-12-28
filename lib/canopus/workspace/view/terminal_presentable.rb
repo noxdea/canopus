@@ -4,7 +4,6 @@ require "uri"
 
 module Canopus
   module Workspace::View::TerminalPresentable
-    ANSI_COLORS = %w[#1b1d23 #e06c75 #98c379 #e5c07b #61afef #c678dd #56b6c2 #abb2bf #5c6370 #ff7a85 #b5e890 #ffdb8a #82c7ff #e79aff #79dce7 #ffffff].freeze
     attr_reader :terminal_bounds, :terminal_selection
     Link = Data.define(:kind, :target, :line, :column)
 
@@ -55,10 +54,15 @@ module Canopus
       true
     end
 
-    def terminal_color(value, fallback)
-      return @theme[fallback] if value.nil?
+    def terminal_color(value, fallback, vt = nil)
       return format("#%02x%02x%02x", *value) if value.is_a?(Array)
-      return ANSI_COLORS[value] if value < 16
+      name = value || (fallback == :panel ? :background : fallback)
+      if vt && (known = vt.theme[name]) && (changed = vt.color(name)) != known
+        return format("#%02x%02x%02x", *changed)
+      end
+      return @theme[fallback] if value.nil?
+      return Theme::ANSI[value] if value < 16
+      return format("#%02x%02x%02x", *vt.color(value)) if vt
       return format("#%02x%02x%02x", *Array.new(3, 8 + (value - 232) * 10)) if value >= 232
       index = value - 16
       ramp = [0, 95, 135, 175, 215, 255]
@@ -378,6 +382,7 @@ module Canopus
       rows = [(bounds.height - 12) / @terminal_line_height, @workspace.settings["terminal"]["min_rows"]].max.floor
       prefix == :terminal ? @workspace.resize_terminal(columns, rows, terminal: terminal) : @workspace.resize_task_output(columns, rows)
       grid = terminal.grid
+      vt = terminal.vt if terminal.respond_to?(:vt)
       @terminal_bounds = Zaniah::Bounds.new(bounds.x + 12, bounds.y + 4,
         columns * @terminal_cell_width, rows * @terminal_line_height).intersect(bounds)
       map = terminal_row_map(terminal)
@@ -396,8 +401,8 @@ module Canopus
           cells.each_with_index do |cell, column|
             next if cell.width.zero?
             x, y = @terminal_bounds.x + column * @terminal_cell_width, @terminal_bounds.y + row * @terminal_line_height
-            foreground = terminal_color(cell.foreground, :foreground)
-            background = terminal_color(cell.background, :panel)
+            foreground = terminal_color(cell.foreground, :foreground, vt)
+            background = terminal_color(cell.background, :panel, vt)
             foreground, background = background, foreground if cell.attributes[:inverse]
             rect = Zaniah::Bounds.new(x, y, cell.width * @terminal_cell_width, @terminal_line_height)
             fill(rect, background) if background != @theme[:panel]
@@ -411,7 +416,7 @@ module Canopus
               text(cell.text, x + 0.5, y, color: foreground, size: @terminal_font_size, font: font) if cell.attributes[:bold]
             end
             if cell.attributes[:underline] || cell.hyperlink
-              fill(Zaniah::Bounds.new(x, y + @terminal_line_height - 2, rect.width, 1), terminal_color(cell.attributes[:underline_color], :foreground))
+              fill(Zaniah::Bounds.new(x, y + @terminal_line_height - 2, rect.width, 1), terminal_color(cell.attributes[:underline_color], :foreground, vt))
             end
             fill(Zaniah::Bounds.new(x, y + @terminal_line_height / 2, rect.width, 1), foreground) if cell.attributes[:strikethrough]
           end
@@ -447,7 +452,7 @@ module Canopus
             when "underline" then Zaniah::Bounds.new(x, y + @terminal_line_height - 2, @terminal_cell_width, 2)
             else Zaniah::Bounds.new(x, y, @terminal_cell_width, @terminal_line_height)
             end
-            fill(cursor, "#e9a66166")
+            fill(cursor, terminal_color(nil, :cursor, vt).then { |color| color == @theme[:cursor] ? "#{Theme::TERMINAL_CURSOR}66" : "#{color}66" })
             composition = @workspace.terminal_composition
             if composition && !composition.text.empty?
               layout = text(composition.text, x, y, color: :accent, size: @terminal_font_size)

@@ -113,6 +113,46 @@ class EncodingTest < Minitest::Test
     end
   end
 
+  def test_typing_filters_the_encodings
+    Dir.mktmpdir("canopus-workspace-encoding-") do |dir|
+      path = File.join(dir, "sample.txt")
+      File.write(path, "Привет\n")
+      workspace = Canopus::Workspace.new(root: dir)
+      editor = workspace.open(path)
+      choose = lambda do |query|
+        workspace.show_encoding_actions(editor.buffer)
+        workspace.palette[:query] << query
+        workspace.update_palette
+        workspace.palette_accept
+      end
+
+      choose.call("save koi8")
+      assert_equal "Привет\n".encode("KOI8-R").b, File.binread(path)
+      choose.call("no such encoding")
+      assert_equal Encoding::KOI8_R, editor.buffer.encoding
+      assert_nil workspace.palette
+    ensure
+      workspace&.close
+    end
+  end
+
+  def test_project_search_finds_text_in_other_encodings
+    Dir.mktmpdir("canopus-workspace-encoding-") do |dir|
+      {"sjis" => "Windows-31J", "euc" => "EUC-JP", "wide" => "UTF-16"}.each do |name, encoding|
+        File.binwrite(File.join(dir, "#{name}.txt"), "これは設定ファイルです。\n検索できます。\n".encode(encoding))
+      end
+      File.binwrite(File.join(dir, "latin.txt"), "Die Brücke nach München, schöne Grüße\n".encode("Windows-1252"))
+      File.binwrite(File.join(dir, "image.bin"), "Br\xFCcke\x00\xFF".b)
+      {"設定" => %w[euc.txt sjis.txt wide.txt], "Brücke" => %w[latin.txt]}.each do |query, expected|
+        workspace = Canopus::Workspace.new(root: dir)
+        workspace.search_project(query, async: false)
+        assert_equal expected, workspace.editor.buffer.excerpts.map { |excerpt| File.basename(excerpt.buffer.path) }.sort
+      ensure
+        workspace&.close
+      end
+    end
+  end
+
   def test_workspace_confirms_mixed_line_ending_conversion
     Dir.mktmpdir("canopus-workspace-encoding-") do |dir|
       path = File.join(dir, "mixed.txt")

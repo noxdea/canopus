@@ -21,6 +21,10 @@ require_relative "diagnostics"
 module Canopus
   class Workspace
     ClosedTab = Data.define(:path, :selections, :scroll_x, :scroll_y, :pane_id, :index)
+    ENCODING_CHOICES = %w[UTF-8 UTF-16LE UTF-16BE UTF-32LE UTF-32BE Windows-31J EUC-JP ISO-2022-JP GB18030 Big5 EUC-KR
+      Windows-1252 ISO-8859-15 Windows-1250 ISO-8859-2 Windows-1251 KOI8-R Windows-1253 Windows-1254
+      Windows-1255 Windows-1256 Windows-1257 Windows-874].map { |name| Encoding.find(name) }.freeze
+    private_constant :ENCODING_CHOICES
     LANGUAGE_SERVER_CAPABILITIES = {
       "completion" => "completionProvider", "diagnostics" => nil, "codeAction" => "codeActionProvider",
       "formatting" => "documentFormattingProvider", "definition" => "definitionProvider",
@@ -323,10 +327,7 @@ module Canopus
     def show_encoding_actions(buffer = editor&.buffer)
       return unless buffer&.path && !buffer.read_only
 
-      choices = [Encoding::UTF_8, Encoding::UTF_16LE, Encoding::UTF_16BE, Encoding::UTF_32LE, Encoding::UTF_32BE,
-        Encoding::Windows_31J,
-        Encoding::EUC_JP, Encoding::ISO_2022_JP].uniq
-      actions = choices.flat_map do |encoding|
+      actions = ENCODING_CHOICES.flat_map do |encoding|
         [["Reload as #{encoding.name}", :reload, encoding], ["Save as #{encoding.name}", :save, encoding]]
       end
       self.palette = {kind: :encoding_actions, query: +"", index: 0, matches: actions.map(&:first),
@@ -535,6 +536,7 @@ module Canopus
       created = Tarazed::Session.new(command: command, cwd: cwd,
         columns: 100, rows: 12, env: env, scrollback_limit: options["scrollback_lines"],
         queue_limit_bytes: options["queue_limit_bytes"])
+      created.vt.theme = @theme.terminal_colors
       inject_shell_integration(created) if options["shell_integration"]
       @terminals << created
       @terminal_profiles[created] = profile if profile
@@ -757,6 +759,7 @@ module Canopus
 
     def theme=(theme)
       @theme = theme.is_a?(Theme) ? theme : Theme.new(name: theme)
+      @terminals.each { |terminal| terminal.vt.theme = @theme.terminal_colors if terminal.respond_to?(:vt) }
       @window&.request_frame
     end
     def palette_open(kind, command_ids: nil, context: nil)
@@ -862,7 +865,7 @@ module Canopus
       end
       if [:locations, :symbols, :code_actions, :outline, :branches, :settings_keys, :settings_gui, :keymap_gui, :keymap_presets, :snippet_choices,
           :breadcrumbs, :hierarchy_roots, :language_servers, :debug_configurations, :debug_watch_remove, :tasks,
-          :git_file_history, :git_commit_paths, :git_remotes].include?(@palette[:kind])
+          :git_file_history, :git_commit_paths, :git_remotes, :encoding_actions].include?(@palette[:kind])
         labels = @palette[:all_matches] ||= @palette[:matches].dup
         index = [:language_servers, :git_file_history].include?(@palette[:kind]) ?
           Spica::Index.new(labels, tie_break: :index) : Spica::Index.new(labels)
@@ -890,7 +893,8 @@ module Canopus
       return accept_task_palette if @palette[:kind] == :tasks
       if @palette[:kind] == :encoding_actions
         current = @palette
-        action = current[:encoding_actions][current[:index]]
+        index = current[:indices] ? current[:indices][current[:index]] : current[:index]
+        action = index && current[:encoding_actions][index]
         self.palette = nil
         return unless action
 

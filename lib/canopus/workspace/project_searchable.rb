@@ -10,7 +10,10 @@ module Canopus
         buffers.each_value(&:close)
       end
     end
-    private_constant :SearchSource, :SearchPreparation
+    # ponytail: the first one that fits decides whether a file is searched further, so a short European text that is
+    # also valid Japanese can be missed. Opening the file detects its encoding properly.
+    SEARCH_ENCODINGS = %w[UTF-16 EUC-JP Windows-31J Windows-1252 ISO-8859-1].freeze
+    private_constant :SearchSource, :SearchPreparation, :SEARCH_ENCODINGS
 
     # Capture immutable open-buffer snapshots on the foreground. File IO,
     # scanning and the complete private result Editor are prepared off-thread.
@@ -101,7 +104,7 @@ module Canopus
     end
 
     def search_project_paths(pattern, generation)
-      project_search_matches(pattern, cancelled: -> { search_cancelled?(generation) }).map(&:path).uniq.freeze
+      project_search_matches(pattern, encodings: SEARCH_ENCODINGS, cancelled: -> { search_cancelled?(generation) }).map(&:path).uniq.freeze
     end
 
     def workspace_symbol_fallback(query, generation, deadline)
@@ -117,9 +120,9 @@ module Canopus
       symbols.freeze
     end
 
-    def project_search_matches(pattern, ignore_case: false, cancelled:)
+    def project_search_matches(pattern, ignore_case: false, encodings: [], cancelled:)
       Alkaid::Search.new(@root, pattern: pattern, ignore_case: ignore_case, ignore: @project.ignore_matcher, workers: 4,
-        max_file_size: 10 * 1024 * 1024, max_matches: 10_000, hidden: true, cancelled: cancelled).run
+        max_file_size: 10 * 1024 * 1024, max_matches: 10_000, hidden: true, encodings: encodings, cancelled: cancelled).run
     end
 
     def fallback_workspace_symbol(match, lines: {}.compare_by_identity, paths: {}, cancelled: -> { false })
@@ -193,7 +196,11 @@ module Canopus
           Buffer.new(snapshot.line_ending, path: path, rope: snapshot.rope, encoding: snapshot.encoding,
             bom: snapshot.bom, disk_digest: snapshot.digest, draft: snapshot.dirty)
         else
-          Buffer.open(path)
+          begin
+            Buffer.open(path)
+          rescue Error
+            next # Not text in the encoding that the search assumed.
+          end
         end
         prepared.buffers[path] = buffer
         if buffer.read_only || buffer.rope.bytesize > 10 << 20

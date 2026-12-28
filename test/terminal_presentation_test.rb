@@ -54,6 +54,20 @@ class TerminalPresentationTest < Minitest::Test
     view.terminal_select(Zaniah::Point.new(@point.x + 18, @point.y), extend: true)
     assert_match(/\Are/, view.terminal_selected_text)
   end
+  def test_programs_learn_the_theme_and_can_change_colors
+    @workspace.theme = "Canopus Light"
+    assert_equal [0xee, 0xec, 0xe6], @terminal.vt.color(:background)
+    view = @controller.view
+    @controller.tick
+    assert_equal ["#eeece6", "#e06c75"], [view.terminal_color(nil, :panel, @terminal.vt), view.terminal_color(1, :foreground, @terminal.vt)]
+
+    @terminal.vt.feed("\e]11;#102030\e\\\e]4;1;rgb:01/02/03\e\\\e]4;200;#040506\e\\")
+    assert_equal ["#102030", "#010203", "#040506", "#ff0000"],
+      [view.terminal_color(nil, :panel, @terminal.vt), *[1, 200, 196].map { |color| view.terminal_color(color, :foreground, @terminal.vt) }]
+    @window.request_frame
+    @controller.tick
+  end
+
   def test_mouse_reporting_and_bracketed_paste
     @terminal.vt.feed("\e[?1000h\e[?1006h\e[?2004h")
     click

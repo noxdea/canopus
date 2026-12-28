@@ -21,6 +21,8 @@ module Canopus
       :"diagnostic.hint" => "#57606a", :"bracket.1" => "#8a5a00", :"bracket.2" => "#6f42c1",
       :"bracket.3" => "#096b7a", :"bracket.4" => "#3f6f20", :"bracket.5" => "#a34318",
       :"bracket.6" => "#b42355", :"indent.guide" => "#c4c9cf", :"indent.guide.active" => "#73808c").freeze
+    ANSI = %w[#1b1d23 #e06c75 #98c379 #e5c07b #61afef #c678dd #56b6c2 #abb2bf #5c6370 #ff7a85 #b5e890 #ffdb8a #82c7ff #e79aff #79dce7 #ffffff].freeze
+    TERMINAL_CURSOR = "#e9a661"
     attr_reader :colors, :syntax, :name
     def initialize(name: "Canopus Dark", colors: {}, syntax: {})
       @name, @syntax = name, syntax
@@ -31,6 +33,11 @@ module Canopus
       @token_cache = {}
     end
     def [](key) = @colors.fetch(key)
+    # The colors that a terminal reports to the programs in it.
+    def terminal_colors
+      @terminal_colors ||= {foreground: self[:foreground], background: self[:panel], cursor: TERMINAL_CURSOR, **ANSI.each_with_index.to_h { |color, index| [index, color] }}
+        .transform_values { |color| Zaniah::Color.parse(color).to_a.first(3).map { |part| (part * 255).round } }.freeze
+    end
     def token_color(token)
       name = token.respond_to?(:qualname) ? token.qualname : token.to_s
       @token_cache[name] ||= begin

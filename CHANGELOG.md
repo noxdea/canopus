@@ -4,6 +4,9 @@
 
 - Let plugins with the `exec` permission run the programs of the system, such as Git, in the OS sandbox. It limited them to Ruby wherever it was available.
 - Wait up to 25 seconds instead of 5 for the syntax worker, so a busy machine no longer loses highlighting or fails a `--headless` export with "task timed out".
+- Tell programs in the terminal the colors of the theme, so that Neovim and bat choose a light or dark scheme, and draw the colors that programs change.
+- Search files in UTF-16, Shift_JIS, EUC-JP, and Western European encodings in the project search, and files in other encodings for ASCII text. Only UTF-8 files were searched.
+- Offer 15 more encodings to reopen or save a file, such as GB18030, Windows-1252, and KOI8-R, and filter the list while typing. Enter after typing used to reload the file as UTF-8.
 - Look up settings, breakpoints, and language server programs on the disk about once instead of 15 times per frame.
 - Update folds and brackets after an edit in about half the time in files with many brackets.
 

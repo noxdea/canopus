@@ -25,7 +25,7 @@ class IsolationTest < Minitest::Test
       File.write(File.join(dependency, "alkaid.gemspec"), <<~RUBY)
         Gem::Specification.new do |spec|
           spec.name = "alkaid"
-          spec.version = "0.1.0"
+          spec.version = "0.1.2"
           spec.summary = "path resolution fixture"
           spec.authors = ["test"]
           spec.files = ["lib/alkaid.rb"]
