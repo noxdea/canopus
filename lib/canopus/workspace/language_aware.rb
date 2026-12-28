@@ -276,7 +276,7 @@ module Canopus
       empty = [].freeze
       self.palette = {kind: :workspace_symbol_results, query: +"", index: 0, matches: empty, items: empty,
         all_matches: empty, indices: empty, workspace_symbol_groups: {}.freeze,
-        workspace_symbol_index: Spica::Index.new(empty, tie_break: :index), workspace_symbol_generation: generation}
+        workspace_symbol_index: Spica::Index.new(empty, tie_break: :index, terms: true), workspace_symbol_generation: generation}
       job = Thread.new do
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + WORKSPACE_SYMBOL_TIMEOUT
         clients = workspace_symbol_clients
@@ -438,7 +438,7 @@ module Canopus
       # Index construction is worker-safe; its mutable, thread-confined Session is created by update_palette.
       {kind: :workspace_symbol_results, query: +"", index: 0, matches: labels.first(visible).freeze,
        all_matches: labels.freeze, items: items, indices: (0...visible).to_a.freeze,
-       workspace_symbol_groups: groups, workspace_symbol_index: Spica::Index.new(groups.keys, tie_break: :index),
+       workspace_symbol_groups: groups, workspace_symbol_index: Spica::Index.new(groups.keys, tie_break: :index, terms: true),
        workspace_symbol_generation: generation}
     end
 

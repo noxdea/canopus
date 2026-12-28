@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Match each word of the query by itself in the palettes and the file finder, so `model user` finds `app/models/user.rb`.
 - Let plugins with the `exec` permission run the programs of the system, such as Git, in the OS sandbox. It limited them to Ruby wherever it was available.
 - Wait up to 25 seconds instead of 5 for the syntax worker, so a busy machine no longer loses highlighting or fails a `--headless` export with "task timed out".
 - Tell programs in the terminal and in tasks the colors of the theme, so that Neovim and bat choose a light or dark scheme, and draw the colors that programs change.

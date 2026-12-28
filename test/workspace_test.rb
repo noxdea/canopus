@@ -309,6 +309,19 @@ class WorkspaceTest < Minitest::Test
     assert_equal ["long_recent_file.rb", "a.rb"], @workspace.palette[:matches]
   end
 
+  def test_palettes_match_words_in_any_order
+    FileUtils.mkdir_p(File.join(@directory, "app/models"))
+    File.write(File.join(@directory, "app/models/user.rb"), "")
+    @workspace.open("app/models/user.rb")
+    @workspace.palette_open(:files)
+    type("user mod")
+    assert_equal ["app/models/user.rb"], @workspace.palette[:matches]
+    @workspace.palette_open(:commands)
+    type("panel output")
+    refute_empty @workspace.palette[:matches]
+    assert @workspace.palette[:matches].all? { |title| title.match?(/output/i) || title.match?(/panel/i) }
+  end
+
   def test_workspace_symbol_shortcut_and_action_accept_a_query
     assert_equal({"cmd-t" => "", "ctrl-t" => ""},
       Canopus::Command::DEFAULT_KEYBINDINGS.fetch("language.workspace_symbols"))

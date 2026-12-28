@@ -797,7 +797,7 @@ module Canopus
         ids = @palette[:command_ids]
         definitions = definitions.select { |definition| ids.include?(definition.id) } if ids
         @palette[:command_definitions] = definitions
-        session = @palette[:search] ||= Spica::Index.new(definitions.map(&:title)).session
+        session = @palette[:search] ||= Spica::Index.new(definitions.map(&:title), terms: true).session
         session.query = @palette[:query]
         matches = session.matches(12)
         @palette[:indices] = matches.map(&:index)
@@ -841,7 +841,7 @@ module Canopus
         groups = @palette[:history_search_groups] ||= @palette.fetch(:search_values).each_with_index.each_with_object({}) do |(value, index), result|
           (result[value] ||= []) << index
         end
-        session = @palette[:search] ||= Spica::Index.new(groups.keys, tie_break: :index).session
+        session = @palette[:search] ||= Spica::Index.new(groups.keys, tie_break: :index, terms: true).session
         session.query = @palette[:query]
         @palette[:indices] = session.matches(12).flat_map { |match| groups.fetch(match.candidate) }.first(12)
         @palette[:matches] = @palette[:indices].map { |index| labels.fetch(index) }
@@ -853,7 +853,7 @@ module Canopus
         groups = @palette[:terminal_command_groups] ||= labels.each_with_index.each_with_object({}) do |(label, index), result|
           (result[label] ||= []) << index
         end
-        session = @palette[:search] ||= Spica::Index.new(groups.keys).session
+        session = @palette[:search] ||= Spica::Index.new(groups.keys, terms: true).session
         session.query = @palette[:query]
         @palette[:indices] = session.matches(12).flat_map { |match| groups.fetch(match.candidate) }.first(12)
         @palette[:matches] = @palette[:indices].map { |index| labels.fetch(index) }
@@ -873,7 +873,7 @@ module Canopus
           :git_file_history, :git_commit_paths, :git_remotes, :encoding_actions].include?(@palette[:kind])
         labels = @palette[:all_matches] ||= @palette[:matches].dup
         index = [:language_servers, :git_file_history].include?(@palette[:kind]) ?
-          Spica::Index.new(labels, tie_break: :index) : Spica::Index.new(labels)
+          Spica::Index.new(labels, tie_break: :index, terms: true) : Spica::Index.new(labels, terms: true)
         session = @palette[:search] ||= index.session
         session.query = @palette[:query]
         matches = session.matches(12)
@@ -884,7 +884,7 @@ module Canopus
       end
       @palette[:search] ||= case @palette[:kind]
       when :files
-        @finder_index ||= Spica::Index.new(((@recent_files || []).select { |path| File.file?(path) }.map { |path| path.delete_prefix(@root + File::SEPARATOR) } + files).uniq, tie_break: :index)
+        @finder_index ||= Spica::Index.new(((@recent_files || []).select { |path| File.file?(path) }.map { |path| path.delete_prefix(@root + File::SEPARATOR) } + files).uniq, tie_break: :index, terms: true)
         @finder_index.session
       end
       @palette[:matches] = if @palette[:search]
