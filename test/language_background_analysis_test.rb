@@ -152,6 +152,7 @@ class LanguageBackgroundAnalysisTest < Minitest::Test
   end
 
   def test_multiple_documents_share_two_processes_and_shutdown_after_last_owner
+    AnalysisProcesses.release
     docs = Array.new(8) { |index| document("class C#{index}\nend\n") }
     spawn, pids = Process.method(:spawn), []
     threads = Thread.list
@@ -172,6 +173,8 @@ class LanguageBackgroundAnalysisTest < Minitest::Test
     end
     pids.each { |pid| assert_raises(Errno::ECHILD) { Process.waitpid(pid, Process::WNOHANG) } }
     assert_empty Thread.list - threads
+  ensure
+    AnalysisProcesses.hold
   end
 
   def test_dispose_during_preparation_or_running_request_is_bounded_and_idempotent
