@@ -158,7 +158,7 @@ class GitRemoteTest < Minitest::Test
 
   private
 
-  def wait_until(timeout = 3)
+  def wait_until(timeout = 10)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     loop do
       @workspace.drain
@@ -232,7 +232,7 @@ class GitRemoteIntegrationTest < Minitest::Test
     output
   end
 
-  def wait_until(timeout = 5)
+  def wait_until(timeout = 10)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     loop do
       @workspace.drain

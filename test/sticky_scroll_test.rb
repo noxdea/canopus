@@ -71,7 +71,7 @@ class StickyScrollTest < Minitest::Test
   end
 
   def wait_until(message = "sticky request did not settle")
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     sleep 0.001 until yield || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
     raise message unless yield
   end

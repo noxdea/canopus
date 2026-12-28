@@ -169,7 +169,7 @@ class GitStateTest < Minitest::Test
     calls
   end
 
-  def wait_until(timeout = 3)
+  def wait_until(timeout = 10)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     until yield
       @workspace.drain

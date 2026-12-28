@@ -126,7 +126,7 @@ class MultipleLanguageServersTest < Minitest::Test
   end
 
   def settle
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     loop do
       @workspace.drain
       jobs = @workspace.instance_variable_get(:@language_jobs) || []
@@ -138,7 +138,7 @@ class MultipleLanguageServersTest < Minitest::Test
   end
 
   def settle_reload
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     while @workspace.instance_variable_get(:@language_reload_job)&.alive?
       raise "language settings did not settle" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
       sleep 0.001

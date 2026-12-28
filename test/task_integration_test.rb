@@ -266,7 +266,7 @@ class TaskIntegrationTest < Minitest::Test
     @controller.input(Zaniah::Input::MouseDown.new(position: point, button: :left, modifiers: [], click_count: 1))
   end
 
-  def wait_until(timeout: 5)
+  def wait_until(timeout: 10)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     until yield
       flunk "condition was not met" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline

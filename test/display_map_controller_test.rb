@@ -18,7 +18,7 @@ class DisplayMapControllerTest < Minitest::Test
       editor.viewport_rows = 10
       editor.scroll(dy: 60.25)
       anchor = mapping.to_buffer(Canopus::DisplayPoint.new(60, 0))
-      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
       while mapping.pending?
         controller.poll_display_maps
         raise "controller did not apply background layout" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline

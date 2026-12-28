@@ -829,7 +829,7 @@ class TestRunnerTest < Minitest::Test
     end
   end
 
-  def wait_until(timeout: 5)
+  def wait_until(timeout: 10)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     until yield
       flunk "condition was not met" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline

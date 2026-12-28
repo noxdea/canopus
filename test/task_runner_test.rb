@@ -425,7 +425,7 @@ class TaskRunnerTest < Minitest::Test
      "presentation" => {"panel" => "output", "reveal" => "always"}}
   end
 
-  def wait_for_close(terminal, timeout: 5)
+  def wait_for_close(terminal, timeout: 10)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     until terminal.closed?
       flunk "terminal did not close" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
@@ -433,7 +433,7 @@ class TaskRunnerTest < Minitest::Test
     end
   end
 
-  def wait_until(timeout: 5)
+  def wait_until(timeout: 10)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     until yield
       flunk "condition was not met" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline

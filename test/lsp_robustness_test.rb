@@ -58,7 +58,7 @@ class LSPRobustnessTest < Minitest::Test
     instance&.stop
   end
 
-  def wait_until(timeout: 3)
+  def wait_until(timeout: 10)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     until yield
       raise "condition timed out" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline

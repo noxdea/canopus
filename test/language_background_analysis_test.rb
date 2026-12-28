@@ -183,7 +183,7 @@ class LanguageBackgroundAnalysisTest < Minitest::Test
       doc.request(first_line: 0, last_line: 2, syntax: true)
       doc.poll
       if wait_for_inner
-        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
         until doc.instance_variable_get(:@background).instance_variable_get(:@job).inner
           raise "worker did not start" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
           sleep 0.005

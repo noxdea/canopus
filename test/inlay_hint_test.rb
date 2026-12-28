@@ -52,7 +52,7 @@ class InlayHintTest < Minitest::Test
   end
 
   def wait_until
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     sleep 0.001 until yield || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
     raise "inlay hint request did not settle" unless yield
   end

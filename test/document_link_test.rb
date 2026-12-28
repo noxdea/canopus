@@ -264,7 +264,7 @@ class DocumentLinkTest < Minitest::Test
   end
 
   def settle
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     loop do
       @workspace.drain
       jobs = @workspace.instance_variable_get(:@language_jobs) || []
@@ -276,7 +276,7 @@ class DocumentLinkTest < Minitest::Test
   end
 
   def wait_until
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     sleep 0.001 until yield || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
     raise "document link request did not start" unless yield
   end

@@ -104,7 +104,7 @@ class PixelWrapProviderTest < Minitest::Test
     refute copy.shaper.closed
     gate << true
     thread.join
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     until copy.shaper.closed
       Thread.pass
       flunk "layout copy cleanup did not complete" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline

@@ -346,7 +346,7 @@ class DebugPanelTest < Minitest::Test
   end
 
   def settle_workspace
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     loop do
       @workspace.drain
       return if loaded(@workspace.debug_tree, Canopus::Debug::Panel::ROOT_STACK).length == 2

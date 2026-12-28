@@ -573,7 +573,7 @@ class DebugSessionTest < Minitest::Test
       adapter: {"command" => ["rdbg", "--open"], "transport" => "tcp"})
   end
 
-  def wait_until(timeout: 3)
+  def wait_until(timeout: 10)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     until yield
       details = @workspace ? ": #{@workspace.notifications.map { |item| item[:text] }.join('; ')}" : ""

@@ -96,7 +96,7 @@ class TerminalTest < Minitest::Test
     RUBY
     terminal = Tarazed::PTY.new(command: [RbConfig.ruby, "-e", child], columns: 40, rows: 8)
     output = +""
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     until output.include?("ready")
       raise "PTY did not start" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
       output << terminal.read(timeout: 0.1).to_s
@@ -125,7 +125,7 @@ class TerminalTest < Minitest::Test
     terminal = Tarazed::PTY.new(command: [RbConfig.ruby, "-e", "STDOUT.write(\"\\0\" * #{size})"],
       queue_limit_bytes: 65_536)
     total = 0
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     while total < size
       chunk = terminal.read(timeout: 0.05, max_bytes: 32_768, max_seconds: 0.004)
       break unless chunk

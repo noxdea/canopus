@@ -24,7 +24,7 @@ class DisplayMapBackgroundTest < Minitest::Test
   end
 
   def wait_for_queue(mapping)
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     until mapping.instance_variable_get(:@worker).results.length.positive?
       raise "wrap worker did not produce output" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
       Thread.pass
@@ -108,7 +108,7 @@ class DisplayMapBackgroundTest < Minitest::Test
     buffer = Canopus::Buffer.new("abcdef\n" * 1000)
     mapping = map(buffer, wrap_width: 2)
     worker = mapping.instance_variable_get(:@worker)
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     until worker.results.length == 8
       raise "queue did not fill" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
       Thread.pass

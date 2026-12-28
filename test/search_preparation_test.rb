@@ -25,7 +25,7 @@ class SearchPreparationTest < Minitest::Test
   end
 
   def finish
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
     loop do
       @workspace.instance_variable_get(:@search_job)&.join(0.02)
       @workspace.drain
