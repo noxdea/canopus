@@ -118,23 +118,16 @@ class TaskProblemMatcherTest < Minitest::Test
     Canopus.stub(:with_regexp_timeout, timeout) do
       line = "aaaa!:1: broken\n"
       refute matcher.feed(line * 4, max_seconds: 1)
-      if Canopus::REGEXP_TIMEOUT_COMPAT
-        assert_equal 3, calls
-        assert matcher.pending?
-        refute matcher.feed("", max_seconds: 1)
-      end
-      expected_calls = Canopus::REGEXP_TIMEOUT_COMPAT ? 6 : 3
-      assert_equal expected_calls, calls
+      assert_equal 6, calls
       assert matcher.instance_variable_get(:@disabled)
       refute matcher.pending?
 
       10.times { refute matcher.feed(line, max_seconds: 1) }
-      assert_equal expected_calls, calls
+      assert_equal 6, calls
     end
   end
 
-  def test_compatibility_timeout_retries_the_pending_line_on_the_next_feed
-    skip "only the compatibility implementation retries" unless Canopus::REGEXP_TIMEOUT_COMPAT
+  def test_a_line_that_times_out_once_is_tried_again
     matcher = build(pattern: basic_pattern)
     calls = 0
     timeout = lambda do |_pattern, &match|
@@ -144,16 +137,13 @@ class TaskProblemMatcherTest < Minitest::Test
     end
 
     Canopus.stub(:with_regexp_timeout, timeout) do
-      refute matcher.feed("lib/example.rb:1: recovered\n", max_seconds: 1)
-      assert matcher.pending?
-      assert matcher.feed("", max_seconds: 1)
+      assert matcher.feed("lib/example.rb:1: recovered\nlib/example.rb:2: next\n", max_seconds: 1)
     end
-    assert_equal ["recovered"], messages(matcher)
-    assert_equal 2, calls
+    assert_equal ["recovered", "next"], messages(matcher)
+    assert_equal 3, calls
   end
 
-  def test_compatibility_timeout_does_not_retry_unterminated_input_inside_finish
-    skip "only the compatibility implementation retries" unless Canopus::REGEXP_TIMEOUT_COMPAT
+  def test_timeout_does_not_retry_unterminated_input_inside_finish
     matcher = build(pattern: basic_pattern)
     calls = 0
     timeout = lambda do |_pattern|

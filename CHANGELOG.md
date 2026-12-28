@@ -9,6 +9,7 @@
 - Search files in UTF-16, Shift_JIS, EUC-JP, and Western European encodings in the project search, and files in other encodings for ASCII text. Only UTF-8 files were searched.
 - Offer 15 more encodings to reopen or save a file, such as GB18030, Windows-1252, and KOI8-R, and filter the list while typing. Enter after typing used to reload the file as UTF-8.
 - Look up settings, breakpoints, and language server programs on the disk about once instead of 15 times per frame.
+- Keep reading problems from a task when a busy machine delays the match of one line. All later problems of the task were lost.
 - Update folds and brackets after an edit in about half the time in files with many brackets.
 
 ## 0.6.3 — 2026-12-24

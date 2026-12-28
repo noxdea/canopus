@@ -56,7 +56,7 @@ module Canopus
           begin
             consume(raw)
           rescue RetryTimeout
-            break
+            next
           end
           @retrying_line = false
           break if @disabled
@@ -173,7 +173,8 @@ module Canopus
       def safe_match(pattern, line)
         Canopus.with_regexp_timeout(pattern) { pattern.match(line) }
       rescue Regexp::TimeoutError
-        if Canopus::REGEXP_TIMEOUT_COMPAT && !@retrying_line
+        # A busy machine can also stop a harmless pattern for this long, but hardly twice in a row.
+        unless @retrying_line
           @retrying_line = true
           raise RetryTimeout
         end
