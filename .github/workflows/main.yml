@@ -1,5 +1,8 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 concurrency:
@@ -35,7 +38,6 @@ jobs:
 
   test:
     env:
-      BUNDLE_PATH: .bundle/gems
       BUNDLE_VERSION: system
     strategy:
       fail-fast: false
@@ -53,7 +55,7 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
           rubygems: ${{ runner.os == 'Windows' && '4.1.0' || 'default' }}
           bundler: default
-      - run: bundle install
+          bundler-cache: true
       # Ubuntu keeps unprivileged processes from creating the namespaces that the sandbox needs.
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
         if: runner.os == 'Linux'
