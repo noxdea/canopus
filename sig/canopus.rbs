@@ -339,6 +339,7 @@ module Canopus
     def initialize: (?name: String, ?colors: Hash[Symbol, String], ?syntax: Hash[String, String]) -> void
     def self.load: (String path, ?warnings: Array[String]?) -> instance
     def []: (Symbol key) -> String
+    def terminal_colors: () -> Hash[Symbol | Integer, Array[Integer]]
     def token_color: (untyped token) -> String
   end
 

@@ -116,7 +116,7 @@ class EncodingTest < Minitest::Test
   def test_typing_filters_the_encodings
     Dir.mktmpdir("canopus-workspace-encoding-") do |dir|
       path = File.join(dir, "sample.txt")
-      File.write(path, "Привет\n")
+      File.binwrite(path, "Привет\n")
       workspace = Canopus::Workspace.new(root: dir)
       editor = workspace.open(path)
       choose = lambda do |query|

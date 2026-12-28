@@ -31,7 +31,7 @@ module Canopus
       def focus_terminal: (Tarazed::PTY? terminal) -> Tarazed::PTY?
       def terminal_link_at: (Zaniah::Point point) -> Link?
       def terminal_open_link: (Zaniah::Point point, modifiers: Array[String]) -> bool
-      def terminal_color: (Tarazed::color value, Symbol fallback) -> String?
+      def terminal_color: (Tarazed::color value, Symbol fallback, ?Tarazed::VT? vt) -> String?
       def terminal_point: (Zaniah::Point point) -> [Integer, Integer]?
       def terminal_scroll: (Numeric delta) -> nil
       def terminal_select: (Zaniah::Point point, ?extend: bool) -> [[Integer, Integer], [Integer, Integer]]?
