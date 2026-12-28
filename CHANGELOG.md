@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.4 — 2026-12-28
 
 - Match each word of the query by itself in the palettes and the file finder, so `model user` finds `app/models/user.rb`.
 - Let plugins with the `exec` permission run the programs of the system, such as Git, in the OS sandbox. It limited them to Ruby wherever it was available.
