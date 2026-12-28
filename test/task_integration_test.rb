@@ -70,6 +70,13 @@ class TaskIntegrationTest < Minitest::Test
     FileUtils.remove_entry(@root)
   end
 
+  def test_tasks_learn_the_theme
+    @workspace.run_task("always")
+    @workspace.theme = "Canopus Light"
+    @workspace.run_task("silent")
+    assert_equal [[0xee, 0xec, 0xe6]] * 2, @created.map { |terminal| terminal.vt.color(:background) }
+  end
+
   def test_palette_keybinding_runs_argv_and_always_reveals_output
     @controller.key("ctrl-shift-b")
     assert_equal :tasks, @workspace.palette[:kind]

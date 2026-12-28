@@ -536,7 +536,7 @@ module Canopus
       created = Tarazed::Session.new(command: command, cwd: cwd,
         columns: 100, rows: 12, env: env, scrollback_limit: options["scrollback_lines"],
         queue_limit_bytes: options["queue_limit_bytes"])
-      created.vt.theme = @theme.terminal_colors
+      color_terminal(created)
       inject_shell_integration(created) if options["shell_integration"]
       @terminals << created
       @terminal_profiles[created] = profile if profile
@@ -547,6 +547,11 @@ module Canopus
       created
     end
     private :start_terminal
+
+    def color_terminal(terminal)
+      terminal.vt.theme = @theme.terminal_colors if terminal.respond_to?(:vt)
+    end
+    private :color_terminal
 
     def activate_terminal(index)
       raise IndexError, "terminal tab outside panel" unless index.is_a?(Integer) && index.between?(0, @terminals.length - 1)
@@ -759,7 +764,7 @@ module Canopus
 
     def theme=(theme)
       @theme = theme.is_a?(Theme) ? theme : Theme.new(name: theme)
-      @terminals.each { |terminal| terminal.vt.theme = @theme.terminal_colors if terminal.respond_to?(:vt) }
+      [*@terminals, *@task_runner&.entries&.map(&:terminal)].each { |terminal| color_terminal(terminal) }
       @window&.request_frame
     end
     def palette_open(kind, command_ids: nil, context: nil)

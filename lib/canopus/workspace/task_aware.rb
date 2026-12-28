@@ -129,6 +129,7 @@ module Canopus
 
       def start_task(task, matcher)
         output = @task_runner.run(task)
+        color_terminal(output.terminal)
         cleanup_stale_task_outputs
         if matcher
           @task_matchers[output.id] = Task::ProblemMatcher.new(matcher, root: @root) { publish_task_diagnostics }
