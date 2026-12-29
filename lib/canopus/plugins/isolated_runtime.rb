@@ -40,7 +40,7 @@ module Canopus
       def run(command)
         permit!("exec")
         raise "command must be an argument array" unless command.is_a?(Array) && !command.empty?
-        Open3.capture3(*command, chdir: @context.fetch("root"))
+        Open3.capture3([command.first, command.first], *command.drop(1), chdir: @context.fetch("root"))
       end
       def http_get(url)
         permit!("network")

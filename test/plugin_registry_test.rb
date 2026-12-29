@@ -115,6 +115,18 @@ class PluginRegistryTest < Minitest::Test
     end
   end
 
+  def test_exec_starts_a_program_without_arguments_without_a_shell
+    skip "POSIX program" if Gem.win_platform?
+    [true, false].each do |isolated|
+      source = 'register_action("run") { |api| api.notify(begin; api.run(["echo shell"]).first; rescue SystemCallError => error; error.class; end) }'
+      with_plugin(source) do |workspace, path|
+        workspace.plugins.load(path, trusted: true, permissions: %i[exec read_project], isolated: isolated, timeout: 20)
+        workspace.call("run")
+        assert_equal "Errno::ENOENT", workspace.message
+      end
+    end
+  end
+
   def test_sandbox_policy_maps_project_permissions
     with_plugin('register_action("noop") { |_api| "ok" }') do |workspace, _path|
       runtime = Canopus::Plugins::IsolatedRuntime.allocate

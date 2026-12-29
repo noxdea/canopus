@@ -516,7 +516,7 @@ module Canopus
       end
 
       def execute_process(command, instance, timeout)
-        return Timeout.timeout(timeout) { Open3.capture3(*command, chdir: @workspace.root) } unless @sandbox
+        return Timeout.timeout(timeout) { Open3.capture3([command.first, command.first], *command.drop(1), chdir: @workspace.root) } unless @sandbox
 
         load_saiph
         raise PermissionDenied, "plugin process sandbox is unavailable" unless Saiph.available?

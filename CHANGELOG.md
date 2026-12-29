@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Start a program that a plugin runs without arguments without a shell. A path with a space failed.
+
 ## 0.6.4 — 2026-12-28
 
 - Match each word of the query by itself in the palettes and the file finder, so `model user` finds `app/models/user.rb`.
